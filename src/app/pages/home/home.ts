@@ -75,7 +75,9 @@ export class Home {
   readonly error = signal<string | null>(null);
 
   readonly continueWatchingItems = computed(() => {
-    return this.watchProgress.items().filter((i) => i.progressPercentage > 0 && i.progressPercentage < 95);
+    // Série em 0% é o próximo episódio já apontado como retomada
+    return this.watchProgress.items().filter((i) =>
+      i.progressPercentage < 95 && (i.progressPercentage > 0 || (i.type === 'series' && !!i.episodeNumber)));
   });
 
   constructor() {

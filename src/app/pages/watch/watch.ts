@@ -37,6 +37,16 @@ const AUDIO_OPTIONS: FilterOption[] = [
 
 const PROGRESS_SAVE_INTERVAL_MS = 15000;
 const PROGRESS_MIN_CURRENT_TIME = 5;
+// A partir daqui o episódio conta como assistido
+const EPISODE_FINISHED_RATIO = 0.95;
+
+interface ResumePoint {
+  season: number;
+  episodeId?: string;
+  episodeNumber: number;
+  episodeTitle?: string;
+  durationSeconds?: number;
+}
 
 export interface EpisodeItem {
   id: string;
@@ -257,7 +267,7 @@ export class Watch implements OnDestroy {
 
     const progress = this.resumeProgress();
     if (progress?.episodeNumber) {
-      return `Reproduzir T${progress.season ?? 1} E${progress.episodeNumber}`;
+      return `Continuar Assistindo T${progress.season ?? 1} E${progress.episodeNumber}`;
     }
 
     const first = this.episodes()[0];
@@ -433,9 +443,16 @@ export class Watch implements OnDestroy {
 
     if (item.type === 'series') {
       const epList = this.episodes();
-      const resumeId = this.resumeProgress()?.episodeId;
-      const resumeEp = resumeId ? epList.find((e) => e.id === resumeId) : null;
-      const ep = this.activeEpisode() || resumeEp || epList[0];
+      const resume = this.resumeProgress();
+      const resumeEp = this.findResumeEpisode(epList);
+      // Episódio salvo é de outra temporada: carrega ela e toca ao chegar
+      if (!resumeEp && resume?.season && resume.season !== this.episodesSeason()) {
+        this.targetEpisodeId.set(resume.episodeId ?? null);
+        this.autoPlayRequested.set(true);
+        this.loadEpisodes(item.id, resume.season);
+        return;
+      }
+      const ep = resumeEp || this.activeEpisode() || epList[0];
       if (ep) {
         this.playEpisode(ep);
       } else {
@@ -498,8 +515,8 @@ export class Watch implements OnDestroy {
     const item = this.item();
     if (!item) return;
     if (item.type === 'series') {
+      this.saveNextEpisodeAsResume(this.lastPlayback?.duration ?? 0);
       this.lastPlayback = null;
-      this.watchProgress.remove(item.id).subscribe();
       return;
     }
     const duration = this.lastPlayback?.duration;
@@ -520,6 +537,10 @@ export class Watch implements OnDestroy {
     this.lastProgressSaveAt = Date.now();
 
     if (item.type === 'series') {
+      if (currentTime / duration >= EPISODE_FINISHED_RATIO) {
+        this.saveNextEpisodeAsResume(duration);
+        return;
+      }
       const ep = this.activeEpisode();
       this.watchProgress.save({
         contentId: item.id,
@@ -545,6 +566,63 @@ export class Watch implements OnDestroy {
         duration,
       }).subscribe();
     }
+  }
+
+  // Episódio concluído: a retomada passa a ser o próximo, do início
+  private saveNextEpisodeAsResume(duration: number): void {
+    const item = this.item();
+    const ep = this.activeEpisode();
+    if (item?.type !== 'series' || !ep) return;
+    this.lastProgressSaveAt = Date.now();
+
+    const next = this.findNextEpisode(ep);
+    if (!next) {
+      this.watchProgress.remove(item.id).subscribe();
+      return;
+    }
+
+    this.watchProgress.save({
+      contentId: item.id,
+      type: 'series',
+      title: item.title,
+      poster: item.poster,
+      backdrop: item.backdrop,
+      season: next.season,
+      episodeId: next.episodeId,
+      episodeNumber: next.episodeNumber,
+      episodeTitle: next.episodeTitle,
+      currentTime: 0,
+      duration: next.durationSeconds || duration || ep.durationSeconds || 1,
+    }).subscribe();
+  }
+
+  // Próximo da lista ou o E1 da temporada seguinte; null no último da série
+  private findNextEpisode(ep: EpisodeItem): ResumePoint | null {
+    const list = this.episodes();
+    const idx = list.findIndex((e) => e.id === ep.id);
+    const currentSeason = ep.season ?? this.selectedSeason();
+    if (idx >= 0 && idx < list.length - 1) {
+      const next = list[idx + 1];
+      return {
+        season: next.season ?? currentSeason,
+        episodeId: next.id,
+        episodeNumber: next.number ?? idx + 2,
+        episodeTitle: next.title,
+        durationSeconds: next.durationSeconds,
+      };
+    }
+    const seasons = this.item()?.totalSeasons || 1;
+    return currentSeason < seasons ? { season: currentSeason + 1, episodeNumber: 1 } : null;
+  }
+
+  // Acha pelo id e, sem id (próxima temporada), pela temporada + número
+  private findResumeEpisode(list: EpisodeItem[]): EpisodeItem | null {
+    const progress = this.resumeProgress();
+    if (!progress?.episodeNumber) return null;
+    const season = progress.season ?? 1;
+    return (progress.episodeId ? list.find((e) => e.id === progress.episodeId) : undefined)
+      ?? list.find((e) => (e.season ?? season) === season && e.number === progress.episodeNumber)
+      ?? null;
   }
 
   selectSeason(season: number): void {
@@ -612,6 +690,10 @@ export class Watch implements OnDestroy {
     const ep = this.activeEpisode();
     if (item?.type !== 'series' || !ep) return;
 
+    // Pulou pro próximo: já fica como ponto de retomada
+    this.saveNextEpisodeAsResume(this.lastPlayback?.duration ?? 0);
+    this.lastPlayback = null;
+
     const list = this.episodes();
     const idx = list.findIndex((e) => e.id === ep.id);
 
@@ -637,20 +719,18 @@ export class Watch implements OnDestroy {
       this.movieDetails.set(null);
       this.seriesDetails.set(null);
       this.seasonSlide.set(null);
+      this.activeEpisode.set(null);
     });
 
+    // Sem o parâmetro limpa o valor, senão vaza para o próximo título aberto
     this.route.queryParamMap.subscribe((qParams) => {
       if (qParams.get('autoplay') === 'true') {
         this.autoPlayRequested.set(true);
       }
-      if (qParams.get('episodeId')) {
-        this.targetEpisodeId.set(qParams.get('episodeId'));
-      }
-      if (qParams.get('season')) {
-        const s = Number(qParams.get('season')) || 1;
-        this.targetSeason.set(s);
-        this.selectedSeason.set(s);
-      }
+      this.targetEpisodeId.set(qParams.get('episodeId'));
+      const season = Number(qParams.get('season')) || null;
+      this.targetSeason.set(season);
+      if (season) this.selectedSeason.set(season);
     });
 
     this.route.paramMap.pipe(
@@ -694,7 +774,7 @@ export class Watch implements OnDestroy {
           extractImageTint(imageUrl ? tmdbImage(imageUrl, 'w500') : null).then((tint) => this.tint.set(tint)),
           preloadImage(item.logoUrl ? tmdbImage(item.logoUrl, 'w500') : null),
           this.loadRecommended(item),
-          item.type === 'series' ? this.loadEpisodes(item.id, this.targetSeason() || 1) : null,
+          item.type === 'series' ? this.loadEpisodes(item.id, this.targetSeason() || this.resumeProgress()?.season || 1) : null,
         ]);
       }
 
