@@ -1,4 +1,4 @@
-export type TmdbImageSize = 'w500' | 'w780' | 'w1280';
+export type TmdbImageSize = 'w500' | 'w780' | 'w1280' | 'original';
 
 const TMDB_IMAGE_PATH = /^\/t\/p\/[^/]+\/(.+)$/;
 

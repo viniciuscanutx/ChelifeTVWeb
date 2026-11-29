@@ -20,7 +20,7 @@
 <ng-template #card let-part>
   <span class="collection-card__image">
     @if (part.backdropURL || part.posterURL) {
-    <img [src]="part.backdropURL || part.posterURL" [alt]="part.title" loading="lazy" width="340" height="192" />
+    <img [src]="tmdbImage(part.backdropURL || part.posterURL, 'original')" [alt]="part.title" loading="lazy" width="340" height="192" />
     } @else {
     <i class="bi bi-film" aria-hidden="true"></i>
     }

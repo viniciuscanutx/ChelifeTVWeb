@@ -125,7 +125,7 @@ export class Home {
     if (!hero) return Promise.resolve();
     const logoUrl = this.api.resolveMediaUrl(hero.logoUrl);
     return Promise.all([
-      preloadImage(tmdbImage(hero.backdrop || hero.poster, 'w1280')),
+      preloadImage(tmdbImage(hero.backdrop || hero.poster, 'original')),
       preloadImage(logoUrl ? tmdbImage(logoUrl, 'w500') : null),
     ]);
   }

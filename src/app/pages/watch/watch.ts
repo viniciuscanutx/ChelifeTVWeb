@@ -770,7 +770,7 @@ export class Watch implements OnDestroy {
         if (item.type === 'movie') this.loadMovieDetails(item.id);
         else this.loadSeriesDetails(item.id);
         await Promise.all([
-          preloadImage(imageUrl ? tmdbImage(imageUrl, 'w1280') : null),
+          preloadImage(imageUrl ? tmdbImage(imageUrl, 'original') : null),
           extractImageTint(imageUrl ? tmdbImage(imageUrl, 'w500') : null).then((tint) => this.tint.set(tint)),
           preloadImage(item.logoUrl ? tmdbImage(item.logoUrl, 'w500') : null),
           this.loadRecommended(item),

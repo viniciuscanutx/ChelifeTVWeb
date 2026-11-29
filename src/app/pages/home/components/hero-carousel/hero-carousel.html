@@ -5,7 +5,7 @@
     @for (slide of slides(); track slide.item.type + slide.item.id; let idx = $index) {
     @if (isNear(idx)) {
     <img class="hero-carousel__backdrop" [class.is-active]="idx === activeIndex()"
-      [src]="tmdbImage(slide.item.backdrop || slide.item.poster, 'w1280')" alt="" />
+      [src]="tmdbImage(slide.item.backdrop || slide.item.poster, 'original')" alt="" />
     }
     }
     <div class="hero-carousel__shade"></div>

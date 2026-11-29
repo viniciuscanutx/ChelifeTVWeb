@@ -6,7 +6,7 @@
 @else if (item(); as content) {
 <!-- Fora do <main>: o transform da animação de entrada prenderia o position: fixed ao conteúdo. -->
 <div class="watch-backdrop" aria-hidden="true">
-  <img class="watch-backdrop__image" [src]="tmdbImage(content.backdrop || content.poster, 'w1280')" alt="" />
+  <img class="watch-backdrop__image" [src]="tmdbImage(content.backdrop || content.poster, 'original')" alt="" />
 </div>
 
 <button class="top-left-btn" routerLink="/home" aria-label="Voltar para o início">
@@ -295,7 +295,7 @@
 
 @defer (when playerOpen()) {
   <app-video-player-modal [open]="playerOpen()" [src]="playerVideoUrl()" [loading]="resolvingVideo()"
-    [streamFormat]="playerStreamFormat()" [sources]="playerSources()" [poster]="tmdbImage(content.backdrop || content.poster, 'w1280')" [title]="playerTitle()"
+    [streamFormat]="playerStreamFormat()" [sources]="playerSources()" [poster]="tmdbImage(content.backdrop || content.poster, 'original')" [title]="playerTitle()"
     [startTime]="savedStartTime()" [hasNextEpisode]="hasNextEpisode()" [nextEpisodeLabel]="nextEpisodeLabel()"
     [subtitleUrl]="playerSubtitleUrl()" [subtitleEnabled]="subtitleEnabledByDefault()" (timeUpdate)="onTimeUpdate($event)"
     (nextEpisode)="playNextEpisode()" (closed)="closePlayer()" (ended)="onVideoEnded()" />
