@@ -1,0 +1,25 @@
+<span class="visually-hidden" [id]="id + '-label'">{{ label() }}</span>
+
+<button #trigger type="button" class="select-trigger" [class.is-open]="open()" [disabled]="disabled()"
+  aria-haspopup="listbox" [attr.aria-expanded]="open()" [attr.aria-controls]="id + '-listbox'"
+  [attr.aria-labelledby]="id + '-label ' + id + '-value'" (click)="toggle()" (keydown)="onTriggerKeydown($event)">
+  <span class="select-trigger__value" [id]="id + '-value'">{{ selectedLabel() }}</span>
+  <i class="bi bi-chevron-down select-trigger__caret" aria-hidden="true"></i>
+</button>
+
+@if (open()) {
+<ul #listbox class="select-listbox" [class.is-end]="alignEnd()" role="listbox" tabindex="-1" [id]="id + '-listbox'"
+  [attr.aria-labelledby]="id + '-label'" [attr.aria-activedescendant]="optionId(activeIndex())"
+  (keydown)="onListKeydown($event)">
+  @for (option of options(); track option.value; let idx = $index) {
+  <li class="select-option" role="option" [id]="optionId(idx)" [attr.aria-selected]="idx === selectedIndex()"
+    [class.is-active]="idx === activeIndex()" [class.is-selected]="idx === selectedIndex()"
+    (mouseenter)="activeIndex.set(idx)" (click)="choose(idx)">
+    <span class="select-option__label">{{ option.label }}</span>
+    @if (idx === selectedIndex()) {
+    <i class="bi bi-check2 select-option__check" aria-hidden="true"></i>
+    }
+  </li>
+  }
+</ul>
+}

@@ -1,18 +1,17 @@
 .credit-list-section {
-  margin-top: 16px;
-  margin-bottom: 32px;
+  margin-bottom: 40px;
 }
 
 .section-title {
   font-size: 24px;
   font-weight: 700;
   color: var(--color-text);
-  margin: 0 0 14px;
+  margin: 0 0 18px;
 }
 
 .credit-list {
   display: flex;
-  gap: 18px;
+  gap: 12px;
   margin: 0;
   padding: 0 0 10px;
   list-style: none;
@@ -22,7 +21,8 @@
 }
 
 .credit-item {
-  flex: 0 0 160px;
+  flex: 0 0 208px;
+  min-width: 0;
   scroll-snap-align: start;
 }
 
@@ -47,9 +47,9 @@ a.credit-card:hover .credit-poster img {
 .credit-poster {
   position: relative;
   display: block;
-  width: 160px;
-  height: 240px;
-  margin-bottom: 6px;
+  width: 208px;
+  height: 308px;
+  margin-bottom: 8px;
   border-radius: 10px;
   overflow: hidden;
   background-color: var(--color-surface);
@@ -85,15 +85,22 @@ a.credit-card:hover .credit-poster img {
 }
 
 .credit-title {
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 500;
   line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .credit-meta {
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--color-text-muted);
   line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 @media (prefers-reduced-motion: reduce) {

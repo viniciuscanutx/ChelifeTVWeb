@@ -1,86 +1,58 @@
 <main class="search-page">
-  <!-- Search Header Input & Controls -->
-  <header class="search-header">
-    <div class="search-title-group">
-      <div class="search-icon-badge">
-        <i class="bi bi-search"></i>
-      </div>
-      <div>
-        <h1 class="search-title">Busca</h1>
-        <p class="search-subtitle">Pesquise por títulos, categorias e produções</p>
-      </div>
-    </div>
+  <h1 class="search-title">Busca</h1>
 
-    <!-- Main Search Input -->
-    <div class="search-input-container">
-      <i class="bi bi-search search-field-icon"></i>
-      <input
-        type="text"
-        class="search-field"
-        placeholder="O que você deseja assistir hoje?"
-        [value]="queryTerm()"
-        (input)="onSearchInput($event)"
-        autofocus
-      />
-    </div>
+  <label class="search-field-wrap">
+    <span class="visually-hidden">Buscar filmes e séries</span>
+    <i class="bi bi-search" aria-hidden="true"></i>
+    <input type="search" class="search-field" placeholder="Buscar filmes, séries..." [value]="queryTerm()"
+      (input)="onSearchInput($event)" autofocus />
+  </label>
 
-    <!-- Filter Tabs -->
-    @if (queryTerm() && !loading()) {
-      <div class="search-filters">
-        <button
-          class="filter-tab"
-          [class.active]="filterType() === 'all'"
-          (click)="setFilter('all')"
-        >
-          Todos ({{ allResults().length }})
-        </button>
+  @if (queryTerm()) {
+  <section class="search-section" aria-labelledby="results-heading">
+    <h2 class="search-section__title" id="results-heading">Resultados</h2>
+    <p class="search-section__label">Para "{{ queryTerm() }}"</p>
 
-        <button
-          class="filter-tab"
-          [class.active]="filterType() === 'movie'"
-          (click)="setFilter('movie')"
-        >
-          Filmes ({{ movieResults().length }})
-        </button>
-
-        <button
-          class="filter-tab"
-          [class.active]="filterType() === 'series'"
-          (click)="setFilter('series')"
-        >
-          Séries ({{ seriesResults().length }})
-        </button>
-      </div>
+    @if (searching()) {
+    <app-loading-spinner label="Buscando títulos..." />
+    } @else if (searchResults().length === 0) {
+    <p class="search-empty">Nenhum resultado encontrado para "{{ queryTerm() }}".</p>
+    } @else {
+    <ul class="poster-grid">
+      @for (item of searchResults(); track item.type + item.id) {
+      <li><app-discover-card [item]="item" /></li>
+      }
+    </ul>
     }
-  </header>
+  </section>
+  } @else {
+  <section class="search-section" aria-labelledby="discover-heading">
+    <!-- Título à esquerda, filtros à direita -->
+    <div class="discover-header">
+    <h2 class="search-section__title" id="discover-heading">Descobrir</h2>
 
-  <!-- Results Section -->
-  @if (loading()) {
-    <div class="search-results-grid" role="status" aria-label="Pesquisando títulos">
-      @for (card of resultSkeletonItems; track card) {
-        <span class="skeleton-block skeleton-poster" aria-hidden="true"></span>
+    <div class="discover-filters">
+      <app-select label="Tipo" [options]="typeOptions" [value]="discoverType()" (valueChange)="setType($event)" />
+      <app-select label="Ordenar" [options]="sortOptions" [value]="discoverSort()" (valueChange)="setSort($event)" />
+      <app-select label="Gênero" [options]="genreOptions()" [value]="discoverGenre()" (valueChange)="setGenre($event)"
+        [disabled]="catalogLoading()" />
+    </div>
+    </div>
+
+    @if (catalogLoading()) {
+    <app-loading-spinner label="Carregando catálogo..." />
+    } @else if (discoverItems().length === 0) {
+    <p class="search-empty">Nenhum título encontrado com esses filtros.</p>
+    } @else {
+    <ul class="poster-grid">
+      @for (item of visibleItems(); track item.type + item.id) {
+      <li><app-discover-card [item]="item" /></li>
       }
-    </div>
-  }
-  @else if (!queryTerm()) {
-    <div class="search-state initial-state">
-      <i class="bi bi-search"></i>
-      <p>Digite o nome de um filme ou série para buscar</p>
-    </div>
-  }
-  @else if (filteredResults().length === 0) {
-    <div class="search-state empty-state">
-      <i class="bi bi-emoji-frown"></i>
-      <p>Nenhum resultado encontrado para "{{ queryTerm() }}"</p>
-    </div>
-  }
-  @else {
-    <div class="search-results-grid">
-      @for (item of filteredResults(); track item.id) {
-        <div class="grid-item">
-          <app-media-card [item]="item" />
-        </div>
-      }
-    </div>
+    </ul>
+    @if (visibleItems().length < discoverItems().length) {
+    <div class="load-more-sentinel" #loadMoreSentinel aria-hidden="true"></div>
+    }
+    }
+  </section>
   }
 </main>

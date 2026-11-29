@@ -1,92 +1,113 @@
 <main class="channels-page animate-page-enter">
-
-  <app-filter-bar
-    title="Canais ao Vivo"
-    [count]="totalChannelsCount()"
-    countLabel="canais"
-    [options]="categoryFilterOptions()"
-    [(selected)]="selectedCategory"
-    [allValue]="'todos'"
-    allLabel="Todas as categorias"
-    [searchable]="true"
-    [(searchTerm)]="searchTerm"
-    searchPlaceholder="Buscar canal..."
-  />
-
   @if (loading()) {
-  <div class="channels-grid" role="status" aria-label="Carregando canais">
-    @for (card of channelSkeletonItems; track card) {
-    <span class="skeleton-block channel-skeleton" aria-hidden="true"></span>
-    }
-  </div>
+  <app-loading-spinner label="Carregando canais..." [fullPage]="true" />
   } @else if (error()) {
-  <div class="error-container">
-    <i class="bi bi-exclamation-triangle-fill error-icon"></i>
-    <h3>Ocorreu um erro</h3>
+  <div class="channels-state" role="alert">
+    <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+    <h2>Ocorreu um erro</h2>
     <p>{{ error() }}</p>
-    <button class="btn-retry" (click)="loadChannels()">
-      <i class="bi bi-arrow-clockwise me-1"></i> Tentar Novamente
-    </button>
-  </div>
-  } @else if (totalChannelsCount() === 0) {
-  <div class="empty-container">
-    <i class="bi bi-tv-slash empty-icon"></i>
-    <h3>Nenhum canal encontrado</h3>
-    <p>Não encontramos canais com os filtros ou termo pesquisado.</p>
-    <button class="btn-reset" (click)="searchTerm.set(''); selectedCategory.set('todos')">
-      Limpar Filtros
+    <button type="button" class="channels-btn" (click)="loadChannels()">
+      <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Tentar novamente
     </button>
   </div>
   } @else {
-  <div class="groups-container">
-    @for (group of filteredGroups(); track group.category) {
-    <section class="channel-group">
-      <div class="group-header">
-        <h2 class="group-title">
-          <i class="bi bi-tv me-2 text-purple"></i> {{ capitalizeFirstLetter(group.category) }}
-        </h2>
-        <span class="group-count">{{ group.items.length }} {{ group.items.length === 1 ? 'canal' : 'canais' }}</span>
-      </div>
+  <div class="channels-layout">
+    <!-- Lateral: grupos com contagem -->
+    <aside class="channels-sidebar" aria-label="Grupos de canais">
+      <label class="channels-search">
+        <span class="visually-hidden">Buscar grupo ou canal</span>
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" placeholder="Buscar grupo ou canal..." [value]="groupSearch()" (input)="onGroupSearch($event)" />
+      </label>
 
-      <div class="channels-grid">
-        @for (channel of group.items; track channel.id || channel.title) {
-        <div class="channel-card" (click)="playChannel(channel)" tabindex="0" role="button">
-          <div class="channel-card__logo-wrap">
-            @if (channel.logoUrl || channel.logoURL || channel.posterURL) {
-            <img [src]="channel.logoUrl || channel.logoURL || channel.posterURL" [alt]="channel.title"
-              class="channel-logo" loading="lazy" />
-            } @else {
-            <div class="channel-logo-placeholder">
-              <i class="bi bi-tv"></i>
-            </div>
+      <nav class="group-list">
+        @for (entry of visibleGroupEntries(); track entry.value) {
+        <button type="button" class="group-item" [class.is-active]="selectedGroup() === entry.value"
+          [attr.aria-current]="selectedGroup() === entry.value ? 'true' : null" (click)="selectGroup(entry.value)">
+          <span class="group-item__label">
+            @if (entry.value === favoritesGroup) {
+            <i class="bi bi-star-fill" aria-hidden="true"></i>
             }
+            {{ entry.label }}
+          </span>
+          <span class="group-item__count">{{ entry.count }}</span>
+        </button>
+        }
+      </nav>
+    </aside>
 
-            <div class="live-tag">
-              <span class="live-pulse"></span> AO VIVO
-            </div>
+    <section class="channels-main" aria-labelledby="channels-heading">
+      <header class="channels-header">
+        <div class="channels-heading">
+          <span class="channels-heading__icon" aria-hidden="true"><i class="bi bi-tv"></i></span>
+          <div>
+            <h1 class="channels-heading__title" id="channels-heading">TV ao Vivo</h1>
+            <p class="channels-heading__count">{{ totalChannelsCount() }} {{ totalChannelsCount() === 1 ? 'canal disponível' : 'canais disponíveis' }}</p>
+          </div>
+        </div>
 
-            <div class="play-overlay">
-              <div class="play-circle">
-                @if (resolvingStream() && activeChannel()?.id === channel.id) {
-                <div class="spinner-border spinner-border-sm text-white" role="status"></div>
-                } @else {
-                <i class="bi bi-play-fill"></i>
-                }
-              </div>
-            </div>
+        <div class="channels-actions">
+          <label class="channels-search channels-search--wide">
+            <span class="visually-hidden">Buscar canal</span>
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <input type="search" placeholder="Buscar canal ou categoria..." [value]="channelSearch()"
+              (input)="onChannelSearch($event)" />
+          </label>
+          <button type="button" class="channels-btn" (click)="loadChannels()">
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Atualizar
+          </button>
+        </div>
+      </header>
+
+      @if (visibleChannels().length === 0) {
+      <div class="channels-state">
+        <i class="bi bi-tv" aria-hidden="true"></i>
+        @if (selectedGroup() === favoritesGroup && !channelSearch()) {
+        <h2>Nenhum canal favorito</h2>
+        <p>Toque na estrela de um canal para guardar aqui.</p>
+        } @else {
+        <h2>Nenhum canal encontrado</h2>
+        <p>Não encontramos canais com esse filtro ou busca.</p>
+        <button type="button" class="channels-btn" (click)="clearFilters()">Limpar filtros</button>
+        }
+      </div>
+      } @else {
+      <ul class="channels-grid">
+        @for (channel of visibleChannels(); track channel.id) {
+        <li class="channel-card" [class.is-loading]="resolvingStream() && activeChannel()?.id === channel.id">
+          <div class="channel-card__logo">
+            @if (logoOf(channel); as logo) {
+            <img [src]="logo" [alt]="channel.title" loading="lazy" />
+            } @else {
+            <i class="bi bi-tv" aria-hidden="true"></i>
+            }
+            @if (resolvingStream() && activeChannel()?.id === channel.id) {
+            <span class="channel-card__spinner" aria-hidden="true"></span>
+            }
           </div>
 
           <div class="channel-card__info">
-            <h3 class="channel-title" [title]="channel.title">{{ channel.title }}</h3>
-            @if (channel.categories && channel.categories.length > 0) {
-            <span class="channel-category">{{ capitalizeFirstLetter(channel.categories[0]) }}</span>
-            }
+            <h2 class="channel-card__title" [title]="channel.title">{{ channel.title }}</h2>
+            <p class="channel-card__category">{{ capitalizeFirstLetter(channel.categories[0] || 'Geral') }}</p>
+            <p class="channel-card__live"><span class="channel-card__dot" aria-hidden="true"></span> AO VIVO</p>
           </div>
-        </div>
+
+          <!-- Botão que cobre o card inteiro; a estrela fica por cima dele -->
+          <button type="button" class="channel-card__play" (click)="playChannel(channel)"
+            [attr.aria-label]="'Assistir ' + channel.title + ' ao vivo'"></button>
+
+          <button type="button" class="channel-card__favorite" [class.is-favorite]="favorites.isFavorite(channel.id)"
+            [attr.aria-pressed]="favorites.isFavorite(channel.id)"
+            [attr.aria-label]="(favorites.isFavorite(channel.id) ? 'Remover dos favoritos: ' : 'Favoritar: ') + channel.title"
+            (click)="favorites.toggle(channel.id)">
+            <i class="bi" [class.bi-star-fill]="favorites.isFavorite(channel.id)"
+              [class.bi-star]="!favorites.isFavorite(channel.id)" aria-hidden="true"></i>
+          </button>
+        </li>
         }
-      </div>
+      </ul>
+      }
     </section>
-    }
   </div>
   }
 </main>

@@ -82,44 +82,6 @@
   color: var(--color-text);
 }
 
-.toolbar__select-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.toolbar__select {
-  appearance: none;
-  -webkit-appearance: none;
-  padding: 8px 30px 8px 12px;
-  border-radius: 8px;
-  background: var(--color-surface);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: var(--color-text-secondary);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  max-width: 200px;
-}
-
-.toolbar__select:hover {
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.toolbar__select:focus {
-  outline: none;
-  border-color: var(--color-accent);
-  color: var(--color-text);
-}
-
-.toolbar__select-caret {
-  position: absolute;
-  right: 10px;
-  color: var(--color-text-muted);
-  font-size: 10px;
-  pointer-events: none;
-}
-
 @media (max-width: 640px) {
   .toolbar {
     flex-direction: column;
@@ -138,12 +100,7 @@
     width: 100%;
   }
 
-  .toolbar__select-wrap {
-    flex: 1;
-  }
-
   .toolbar__select {
-    width: 100%;
-    max-width: none;
+    flex: 1;
   }
 }

@@ -28,26 +28,13 @@
     }
 
     @if (options().length > 0) {
-      <div class="toolbar__select-wrap">
-        <select class="toolbar__select" [value]="selected()" (change)="onGenreChange($event)" aria-label="Filtrar por gênero">
-          <option [value]="allValue()">{{ allLabel() }}</option>
-          @for (opt of options(); track opt.value) {
-            <option [value]="opt.value">{{ opt.label }}</option>
-          }
-        </select>
-        <i class="bi bi-chevron-down toolbar__select-caret" aria-hidden="true"></i>
-      </div>
+      <app-select class="toolbar__select" appearance="compact" label="Filtrar por gênero" [options]="genreOptions()"
+        [(value)]="selected" />
     }
 
     @if (sortOptions().length > 0) {
-      <div class="toolbar__select-wrap">
-        <select class="toolbar__select" [value]="sortValue()" (change)="onSortChange($event)" aria-label="Ordenar por">
-          @for (opt of sortOptions(); track opt.value) {
-            <option [value]="opt.value">{{ opt.label }}</option>
-          }
-        </select>
-        <i class="bi bi-chevron-down toolbar__select-caret" aria-hidden="true"></i>
-      </div>
+      <app-select class="toolbar__select" appearance="compact" label="Ordenar por" [options]="sortOptions()"
+        [(value)]="sortValue" />
     }
   </div>
 </div>

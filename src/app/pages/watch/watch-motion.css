@@ -1,4 +1,4 @@
-:is(.btn-reproduzir, .btn-more, .top-left-btn, .more-menu-item, .audio-choice, .season-select) {
+:is(.btn-reproduzir, .btn-more, .top-left-btn, .more-menu-item, .season-select) {
   transition: transform 180ms ease, background-color 180ms ease, box-shadow 180ms ease, filter 180ms ease;
 }
 :is(.btn-reproduzir, .btn-more, .top-left-btn, .details-toggle, .episodes-arrow) i {
@@ -31,10 +31,6 @@
   .more-menu-item:enabled:hover {
     transform: translateX(2px);
   }
-  .audio-choice:hover {
-    transform: translateY(-2px);
-    filter: brightness(1.18);
-  }
   .season-select:hover {
     color: #d6bbff;
   }
@@ -50,7 +46,6 @@
   transform: scale(0.95);
   box-shadow: none;
 }
-.audio-choice:active,
 .season-select:active {
   transform: scale(0.97);
 }
@@ -70,7 +65,7 @@
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(.btn-reproduzir, .btn-more, .top-left-btn, .more-menu-item, .audio-choice, .season-select, .episode-card, .episode-card__play, .episodes-arrow),
+  :is(.btn-reproduzir, .btn-more, .top-left-btn, .more-menu-item, .season-select, .episode-card, .episode-card__play, .episodes-arrow),
   :is(.btn-reproduzir, .btn-more, .top-left-btn, .details-toggle, .episodes-arrow) i {
     transition: none;
     transform: none !important;

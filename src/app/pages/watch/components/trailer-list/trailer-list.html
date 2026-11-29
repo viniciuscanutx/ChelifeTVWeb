@@ -1,0 +1,28 @@
+<section class="watch-block" aria-labelledby="trailers-heading">
+  <div class="trailers-header">
+    <h2 class="watch-block__title" id="trailers-heading">Trailers</h2>
+    @if (types().length > 1) {
+    <app-select label="Tipo de vídeo" [options]="typeOptions()" [(value)]="selectedType" />
+    } @else if (types().length === 1) {
+    <span class="type-picker type-picker--static">{{ typeLabel(types()[0]) }}</span>
+    }
+  </div>
+
+  <ul class="trailer-rail" appDragScroll>
+    @for (trailer of visibleTrailers(); track trailer.youtubeId) {
+    <li class="trailer-item">
+      <a class="trailer-card" [href]="watchUrl(trailer)" target="_blank" rel="noopener noreferrer"
+        [attr.aria-label]="'Assistir ' + trailer.name + ' no YouTube (abre em nova aba)'">
+        <span class="trailer-card__thumb">
+          <img [src]="thumbnail(trailer)" alt="" loading="lazy" width="320" height="180" />
+          <span class="trailer-card__play" aria-hidden="true"><i class="bi bi-play-fill"></i></span>
+        </span>
+        <span class="trailer-card__title" [title]="trailer.name">{{ trailer.name }}</span>
+        @if (year(trailer)) {
+        <span class="trailer-card__year">{{ year(trailer) }}</span>
+        }
+      </a>
+    </li>
+    }
+  </ul>
+</section>

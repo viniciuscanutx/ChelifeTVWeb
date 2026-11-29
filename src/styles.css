@@ -80,7 +80,8 @@ body.vpm-open app-footer {
 
 /* Páginas com fundo imersivo (perfil / título): o conteúdo começa atrás da navbar transparente. */
 @media (min-width: 769px) {
-  body.nav-immersive .app-main-content {
+  body.nav-immersive .app-main-content,
+  body.nav-topbar-hidden .app-main-content {
     padding-top: 0;
   }
 }

@@ -1,12 +1,13 @@
-import { Component, input, model } from '@angular/core';
+import { Component, computed, input, model } from '@angular/core';
+import { FilterOption } from '../../models/filter-option.model';
+import { SelectComponent } from '../select/select';
 
-export interface FilterOption {
-  value: string;
-  label: string;
-}
+// Reexportado: Filmes e Séries importam o tipo daqui
+export type { FilterOption } from '../../models/filter-option.model';
 
 @Component({
   selector: 'app-filter-bar',
+  imports: [SelectComponent],
   templateUrl: './filter-bar.html',
   styleUrl: './filter-bar.css',
 })
@@ -27,16 +28,13 @@ export class FilterBar {
   readonly sortOptions = input<FilterOption[]>([]);
   readonly sortValue = model<string>('');
 
+  readonly genreOptions = computed<FilterOption[]>(() => [
+    { value: this.allValue(), label: this.allLabel() },
+    ...this.options(),
+  ]);
+
   onSearchInput(event: Event): void {
     this.searchTerm.set((event.target as HTMLInputElement).value);
-  }
-
-  onGenreChange(event: Event): void {
-    this.selected.set((event.target as HTMLSelectElement).value);
-  }
-
-  onSortChange(event: Event): void {
-    this.sortValue.set((event.target as HTMLSelectElement).value);
   }
 
   clearSearch(): void {

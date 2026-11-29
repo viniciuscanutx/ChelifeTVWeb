@@ -62,6 +62,18 @@ export const routes: Routes = [
     data: { permission: 'series.view' },
   },
   {
+    path: 'search',
+    loadComponent: () => import('./pages/search/search').then((m) => m.SearchPage),
+    title: 'CHELIFTV - Busca',
+    canActivate: [authGuard, permissionGuard],
+    data: { permission: 'search' },
+  },
+  {
+    path: 'busca',
+    redirectTo: 'search',
+    pathMatch: 'full',
+  },
+  {
     path: 'channels',
     loadComponent: () => import('./pages/channels/channels').then((m) => m.ChannelsPage),
     title: 'CHELIFTV - Canais ao Vivo',

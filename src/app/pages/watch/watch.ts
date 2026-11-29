@@ -1,42 +1,38 @@
-import {
-  AfterViewInit,
-  Component,
-  ElementRef,
-  Injector,
-  OnDestroy,
-  afterNextRender,
-  computed,
-  effect,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, OnDestroy, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription, catchError, finalize, firstValueFrom, map, of, switchMap } from 'rxjs';
 import { preloadImage } from '../../utils/preload-image';
 import { MediaItem } from '../../shared/components/media-card/media-card';
-import { MediaCarousel } from '../../shared/components/media-carousel/media-carousel';
 import { ContentApiService } from '../../shared/data/content-api.service';
-import { ResolvedVideoResponse, VideoSource } from '../../shared/data/content-api.types';
+import {
+  MovieDetailsResponse,
+  ResolvedVideoResponse,
+  SeasonEpisodeDetailsResponse,
+  SeriesDetailsResponse,
+  TrailerResponse,
+  VideoSource,
+} from '../../shared/data/content-api.types';
 import { seriesToMediaItem, toMediaItem } from '../../shared/data/content-api.mapper';
 import { tmdbImage } from '../../shared/data/tmdb-image';
 import { capitalizeFirstLetter } from '../../utils/utils';
 import { VideoPlayerModal } from '../../shared/components/video-player-modal/video-player-modal';
 import { WatchProgressService } from '../../shared/services/watch-progress.service';
 import { FavoriteButton } from '../../shared/components/favorite-button/favorite-button';
-import { MovieReviews } from '../../shared/components/movie-reviews/movie-reviews';
 import { CreditsList } from '../../shared/components/credits-list/credits-list';
+import { DragScrollDirective } from '../../shared/directives/drag-scroll.directive';
+import { LoadingSpinner } from '../../shared/components/loading-spinner/loading-spinner';
+import { SelectComponent } from '../../shared/components/select/select';
+import { FilterOption } from '../../shared/models/filter-option.model';
+import { extractImageTint } from '../../utils/image-tint';
+import { CompanyLogos } from './components/company-logos/company-logos';
+import { TrailerList } from './components/trailer-list/trailer-list';
+import { CollectionRail } from './components/collection-rail/collection-rail';
+import { PosterRail } from '../../shared/components/poster-rail/poster-rail';
 
-type WatchTabId = 'details' | 'credits';
-
-interface WatchTab {
-  id: WatchTabId;
-  label: string;
-}
-
-const WATCH_TABS: readonly WatchTab[] = [
-  { id: 'details', label: 'Detalhes' },
-  { id: 'credits', label: 'Elenco' },
+const LONG_SYNOPSIS_CHARS = 260;
+const AUDIO_OPTIONS: FilterOption[] = [
+  { value: 'dub', label: 'DUB' },
+  { value: 'sub', label: 'LEG' },
 ];
 
 const PROGRESS_SAVE_INTERVAL_MS = 15000;
@@ -49,6 +45,7 @@ export interface EpisodeItem {
   season?: number;
   bannerUrl?: string;
   duration?: string;
+  durationSeconds?: number;
   overview?: string;
   airDate?: string;
   videoResolverUrl?: string | null;
@@ -74,6 +71,31 @@ export interface WatchItem extends MediaItem {
   logoUrl?: string | null;
   originalLanguageName?: string | null;
   countryName?: string | null;
+  trailerYoutubeId?: string | null;
+}
+
+interface SeasonCard {
+  number: number;
+  name: string;
+  poster: string;
+}
+
+interface EpisodeView {
+  episode: EpisodeItem;
+  image: string;
+  overview: string | null;
+  airDate: string | null;
+  rating: string | null;
+  duration: string | null;
+}
+
+// 1450 s -> "24m"; 3900 s -> "1h 5m"
+function formatShortDuration(seconds?: number): string | null {
+  if (!seconds || seconds <= 0) return null;
+  const totalMinutes = Math.round(seconds / 60);
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
 
 interface ParentalBadge {
@@ -94,18 +116,18 @@ const PARENTAL_BADGES: Record<string, ParentalBadge> = {
 
 @Component({
   selector: 'app-watch',
-  imports: [RouterLink, VideoPlayerModal, MediaCarousel, FavoriteButton, MovieReviews, CreditsList],
+  imports: [RouterLink, VideoPlayerModal, FavoriteButton, CreditsList, CompanyLogos, TrailerList, CollectionRail, PosterRail, DragScrollDirective, LoadingSpinner, SelectComponent],
   templateUrl: './watch.html',
   styleUrls: ['./watch.css', './watch-episodes.css', './watch-motion.css'],
+  host: { '[style.--watch-tint]': 'tint()' },
 })
-export class Watch implements AfterViewInit, OnDestroy {
+export class Watch implements OnDestroy {
   readonly capitalizeFirstLetter = capitalizeFirstLetter;
   protected readonly tmdbImage = tmdbImage;
 
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(ContentApiService);
   private readonly watchProgress = inject(WatchProgressService);
-  private readonly injector = inject(Injector);
 
   private lastPlayback: { currentTime: number; duration: number } | null = null;
   private lastProgressSaveAt = 0;
@@ -126,6 +148,7 @@ export class Watch implements AfterViewInit, OnDestroy {
 
   // Audio selection signal ('dub' = Dublado, 'sub' = Legendado)
   readonly selectedAudio = signal<'dub' | 'sub'>('dub');
+  readonly audioOptions = AUDIO_OPTIONS;
 
   // Series & Episode signals
   readonly selectedSeason = signal<number>(1);
@@ -135,23 +158,47 @@ export class Watch implements AfterViewInit, OnDestroy {
   readonly activeEpisode = signal<EpisodeItem | null>(null);
 
   private episodesSubscription: Subscription | null = null;
-  private readonly episodesRailRef = viewChild<ElementRef<HTMLElement>>('episodesRail');
-  private episodesRailEl: HTMLElement | null = null;
-  private episodesResizeObserver: ResizeObserver | null = null;
-  readonly canScrollEpisodesLeft = signal<boolean>(false);
-  readonly canScrollEpisodesRight = signal<boolean>(false);
+  private seasonDetailsSubscription: Subscription | null = null;
+  // Sinopse, data, nota e imagem dos episódios vindas do TMDB
+  readonly seasonEpisodeDetails = signal<SeasonEpisodeDetailsResponse[]>([]);
+  readonly showSeasonPosters = signal(true);
+  // Lado de onde os episódios entram ao trocar de temporada
+  readonly seasonSlide = signal<'next' | 'prev' | null>(null);
+  // Temporada dos episódios na tela; mudar recria o trilho e roda o slide
+  readonly episodesSeason = signal<number | null>(null);
 
   readonly moreMenuOpen = signal<boolean>(false);
-  readonly detailsExpanded = signal<boolean>(true);
-
-  readonly tabs = WATCH_TABS;
-  readonly activeTab = signal<WatchTabId>('details');
-  readonly creditsTabVisited = signal(false);
+  readonly synopsisExpanded = signal(false);
+  // Cor de fundo tirada da imagem; null usa a cor padrão do CSS
+  readonly tint = signal<string | null>(null);
+  readonly movieDetails = signal<MovieDetailsResponse | null>(null);
+  readonly seriesDetails = signal<SeriesDetailsResponse | null>(null);
   private readonly itemId = computed(() => this.item()?.id ?? null);
 
-  private readonly reviewsSectionRef = viewChild<ElementRef<HTMLElement>>('reviewsSection');
-  /** Esconde o FAB de avaliações quando a seção já está visível na tela. */
-  readonly reviewsInView = signal(false);
+  readonly isLongSynopsis = computed(() => (this.item()?.overview?.length ?? 0) > LONG_SYNOPSIS_CHARS);
+
+  readonly titleStatus = computed(() => this.movieDetails()?.status ?? this.seriesDetails()?.status ?? null);
+
+  // Sem detalhes do back, cai no trailer cadastrado no filme
+  readonly trailers = computed<TrailerResponse[]>(() => {
+    const fromDetails = this.movieDetails()?.trailers ?? this.seriesDetails()?.trailers ?? [];
+    if (fromDetails.length > 0) return fromDetails;
+    const youtubeId = this.item()?.trailerYoutubeId;
+    return youtubeId ? [{ youtubeId, name: 'Trailer Oficial', type: 'Trailer' }] : [];
+  });
+
+  readonly releaseLabel = computed(() => {
+    const date = this.movieDetails()?.releaseDate ?? this.seriesDetails()?.firstAirDate ?? '';
+    const [year, month, day] = date.split('-').map(Number);
+    if (!year || !month || !day) return String(this.item()?.year ?? '');
+    return new Date(year, month - 1, day).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+  });
+
+  readonly classificationLabel = computed(() => {
+    const rating = this.item()?.parentalRating;
+    const badge = this.parentalBadge();
+    return badge && rating ? `${rating} · ${badge.description}` : rating ?? null;
+  });
 
   readonly contentLabel = computed(() => this.item()?.type === 'series' ? 'Série' : 'Filme');
 
@@ -170,6 +217,34 @@ export class Watch implements AfterViewInit, OnDestroy {
     return Array.from({ length: seasons }, (_, i) => i + 1);
   });
 
+  // Temporadas do catálogo com nome e pôster do TMDB; sem pôster próprio usa o da série
+  readonly seasonCards = computed<SeasonCard[]>(() => {
+    const fromTmdb = new Map((this.seriesDetails()?.seasons ?? []).map((season) => [season.seasonNumber, season]));
+    const seriesPoster = this.item()?.poster ?? '';
+    return this.seasonsList().map((number) => ({
+      number,
+      name: fromTmdb.get(number)?.name || `Temporada ${number}`,
+      poster: fromTmdb.get(number)?.posterURL || seriesPoster,
+    }));
+  });
+
+  readonly episodeViews = computed<EpisodeView[]>(() => {
+    const fromTmdb = new Map(this.seasonEpisodeDetails().map((detail) => [detail.episodeNumber, detail]));
+    const content = this.item();
+    return this.episodes().map((episode) => {
+      const detail = episode.number ? fromTmdb.get(episode.number) : undefined;
+      const image = episode.bannerUrl || detail?.stillURL || content?.backdrop || content?.poster;
+      return {
+        episode,
+        image: tmdbImage(image, 'w780'),
+        overview: episode.overview || detail?.overview || null,
+        airDate: episode.airDate || detail?.airDate || null,
+        rating: detail?.voteAverage ? detail.voteAverage.toFixed(1) : null,
+        duration: formatShortDuration(episode.durationSeconds) ?? episode.duration ?? null,
+      };
+    });
+  });
+
   /** Saved playback position for this title, used to resume and to flag watched episodes. */
   readonly resumeProgress = computed(() => {
     const item = this.item();
@@ -182,11 +257,11 @@ export class Watch implements AfterViewInit, OnDestroy {
 
     const progress = this.resumeProgress();
     if (progress?.episodeNumber) {
-      return `A Seguir • T${progress.season ?? 1}E${progress.episodeNumber}`;
+      return `Reproduzir T${progress.season ?? 1} E${progress.episodeNumber}`;
     }
 
     const first = this.episodes()[0];
-    if (first) return `A Seguir • T${first.season ?? this.selectedSeason()}E${first.number ?? 1}`;
+    if (first) return `Reproduzir T${first.season ?? this.selectedSeason()} E${first.number ?? 1}`;
 
     return 'Reproduzir';
   });
@@ -403,62 +478,10 @@ export class Watch implements AfterViewInit, OnDestroy {
     this.playerOpen.set(false);
   }
 
-  ngAfterViewInit(): void {
-    this.updateEpisodesScrollState();
-  }
-
   ngOnDestroy(): void {
     this.flushProgress();
     this.episodesSubscription?.unsubscribe();
-    this.detachEpisodesRail();
-  }
-
-  private attachEpisodesRail(el: HTMLElement | null): void {
-    if (this.episodesRailEl === el) return;
-    this.detachEpisodesRail();
-    this.episodesRailEl = el;
-    el?.addEventListener('scroll', this.updateEpisodesScrollState, { passive: true });
-    if (el) {
-      this.episodesResizeObserver = new ResizeObserver(this.updateEpisodesScrollState);
-      this.episodesResizeObserver.observe(el);
-    }
-  }
-
-  private detachEpisodesRail(): void {
-    this.episodesRailEl?.removeEventListener('scroll', this.updateEpisodesScrollState);
-    this.episodesResizeObserver?.disconnect();
-    this.episodesResizeObserver = null;
-    this.episodesRailEl = null;
-  }
-
-  private readonly updateEpisodesScrollState = (): void => {
-    const el = this.episodesRailRef()?.nativeElement;
-    if (!el) {
-      this.canScrollEpisodesLeft.set(false);
-      this.canScrollEpisodesRight.set(false);
-      return;
-    }
-    const max = el.scrollWidth - el.clientWidth - 2;
-    this.canScrollEpisodesLeft.set(el.scrollLeft > 4);
-    this.canScrollEpisodesRight.set(el.scrollLeft < max);
-  };
-
-  scrollEpisodesLeft(): void {
-    this.scrollEpisodes(-1);
-  }
-
-  scrollEpisodesRight(): void {
-    this.scrollEpisodes(1);
-  }
-
-  private scrollEpisodes(direction: -1 | 1): void {
-    const el = this.episodesRailRef()?.nativeElement;
-    if (!el) return;
-    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    el.scrollBy({
-      left: direction * el.clientWidth * 0.85,
-      behavior: reduceMotion ? 'auto' : 'smooth',
-    });
+    this.seasonDetailsSubscription?.unsubscribe();
   }
 
   onTimeUpdate(evt: { currentTime: number; duration: number }): void {
@@ -525,15 +548,16 @@ export class Watch implements AfterViewInit, OnDestroy {
   }
 
   selectSeason(season: number): void {
+    const current = this.selectedSeason();
+    if (season !== current) this.seasonSlide.set(season > current ? 'next' : 'prev');
     const seriesId = this.item()?.id;
     if (seriesId) {
       this.loadEpisodes(seriesId, season);
     }
   }
 
-  onSeasonChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
-    this.selectSeason(Number(value));
+  toggleSeasonPosters(): void {
+    this.showSeasonPosters.update((show) => !show);
   }
 
   playEpisode(ep: EpisodeItem): void {
@@ -605,28 +629,14 @@ export class Watch implements AfterViewInit, OnDestroy {
   }
 
   constructor() {
-    // Outro título volta para a aba Detalhes
+    // Outro título fecha a sinopse e o menu e esquece os detalhes do anterior
     effect(() => {
       this.itemId();
-      this.activeTab.set('details');
-      this.creditsTabVisited.set(false);
-    });
-
-    effect((onCleanup) => {
-      const section = this.reviewsSectionRef()?.nativeElement;
-      if (!section) return;
-      const observer = new IntersectionObserver(([entry]) =>
-        this.reviewsInView.set(entry.isIntersecting),
-      );
-      observer.observe(section);
-      onCleanup(() => observer.disconnect());
-    });
-
-    effect(() => {
-      this.episodes();
-      const el = this.episodesRailRef()?.nativeElement ?? null;
-      this.attachEpisodesRail(el);
-      afterNextRender(() => this.updateEpisodesScrollState(), { injector: this.injector });
+      this.synopsisExpanded.set(false);
+      this.moreMenuOpen.set(false);
+      this.movieDetails.set(null);
+      this.seriesDetails.set(null);
+      this.seasonSlide.set(null);
     });
 
     this.route.queryParamMap.subscribe((qParams) => {
@@ -665,6 +675,7 @@ export class Watch implements AfterViewInit, OnDestroy {
               alternativeVideoResolverUrl: movie.alternativeVideoResolverURL || movie.alternativeVideoResolverUrl,
               highQuality: movie.highQuality ?? movie.HighQuality ?? false,
               subtitleUrl: movie.subtitleURL || movie.subtitleUrl || null,
+              trailerYoutubeId: movie.trailerVideoYoutubeId || null,
             })));
       }),
       catchError(() => of(null)),
@@ -673,11 +684,14 @@ export class Watch implements AfterViewInit, OnDestroy {
       this.playerError.set(false);
       this.error.set(item ? null : 'Não foi possível encontrar este título.');
 
-      // Skeleton fica até imagens do topo, recomendados e episódios chegarem
+      // Skeleton fica até imagens do topo, cor do fundo, recomendados e episódios chegarem
       if (item) {
         const imageUrl = item.backdrop || item.poster;
+        if (item.type === 'movie') this.loadMovieDetails(item.id);
+        else this.loadSeriesDetails(item.id);
         await Promise.all([
           preloadImage(imageUrl ? tmdbImage(imageUrl, 'w1280') : null),
+          extractImageTint(imageUrl ? tmdbImage(imageUrl, 'w500') : null).then((tint) => this.tint.set(tint)),
           preloadImage(item.logoUrl ? tmdbImage(item.logoUrl, 'w500') : null),
           this.loadRecommended(item),
           item.type === 'series' ? this.loadEpisodes(item.id, this.targetSeason() || 1) : null,
@@ -704,41 +718,37 @@ export class Watch implements AfterViewInit, OnDestroy {
     this.moreMenuOpen.update((open) => !open);
   }
 
-  toggleDetails(): void {
-    this.detailsExpanded.update((open) => !open);
+  toggleSynopsis(): void {
+    this.synopsisExpanded.update((expanded) => !expanded);
   }
 
-  selectTab(tab: WatchTabId): void {
-    this.activeTab.set(tab);
-    if (tab === 'credits') this.creditsTabVisited.set(true);
+  // Detalhes do TMDB não seguram o skeleton; falha só esconde as seções
+  private loadMovieDetails(movieId: string): void {
+    this.api
+      .getMovieDetails(movieId)
+      .pipe(catchError(() => of(null)))
+      .subscribe((details) => {
+        if (this.item()?.id === movieId) this.movieDetails.set(details);
+      });
   }
 
-  // Setas, Home e End trocam de aba (padrão WAI-ARIA de tabs)
-  onTabKeydown(event: KeyboardEvent): void {
-    const ids = this.tabs.map((tab) => tab.id);
-    const current = ids.indexOf(this.activeTab());
-    const targets: Record<string, number> = { ArrowRight: current + 1, ArrowLeft: current - 1, Home: 0, End: ids.length - 1 };
-    const target = targets[event.key];
-    if (target === undefined) return;
-
-    event.preventDefault();
-    const next = ids[(target + ids.length) % ids.length];
-    this.selectTab(next);
-    document.getElementById(`watch-tab-${next}`)?.focus();
+  private loadSeriesDetails(seriesId: string): void {
+    this.api
+      .getSeriesDetails(seriesId)
+      .pipe(catchError(() => of(null)))
+      .subscribe((details) => {
+        if (this.item()?.id === seriesId) this.seriesDetails.set(details);
+      });
   }
 
-  scrollToReviews(): void {
-    if (this.activeTab() !== 'details') {
-      this.selectTab('details');
-      afterNextRender(() => this.scrollToReviews(), { injector: this.injector });
-      return;
-    }
-
-    const section = this.reviewsSectionRef()?.nativeElement;
-    if (!section) return;
-    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    section.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
-    section.focus({ preventScroll: true });
+  // Complementa os episódios; falha só deixa os cards sem sinopse, data e nota
+  private loadSeasonDetails(seriesId: string, season: number): void {
+    this.seasonDetailsSubscription?.unsubscribe();
+    this.seasonEpisodeDetails.set([]);
+    this.seasonDetailsSubscription = this.api
+      .getSeasonDetails(seriesId, season)
+      .pipe(catchError(() => of(null)))
+      .subscribe((details) => this.seasonEpisodeDetails.set(details?.episodes ?? []));
   }
 
   /** Falls back to the plain text title when the logo image cannot be loaded. */
@@ -761,16 +771,16 @@ export class Watch implements AfterViewInit, OnDestroy {
   }
 
   episodeTag(ep: EpisodeItem, index: number): string {
-    return `T${ep.season ?? this.selectedSeason()}E${ep.number ?? index + 1}`;
+    return `T${ep.season ?? this.selectedSeason()} E${ep.number ?? index + 1}`;
   }
 
-  formatEpisodeDate(value?: string): string {
-    if (!value) return '';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return '';
-
-    const month = new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(date);
-    return `${date.getFullYear()} ${capitalizeFirstLetter(month)} ${date.getDate()}`;
+  // "1989-12-18" -> "18 Dez 1989", sem deslocar o dia pelo fuso
+  formatEpisodeDate(value?: string | null): string {
+    const [year, month, day] = (value ?? '').slice(0, 10).split('-').map(Number);
+    if (!year || !month || !day) return '';
+    const date = new Date(year, month - 1, day);
+    const shortMonth = new Intl.DateTimeFormat('pt-BR', { month: 'short' }).format(date).replace('.', '');
+    return `${day} ${capitalizeFirstLetter(shortMonth)} ${year}`;
   }
 
   /** Hero logo plus the origin fields shown in the details section. */
@@ -865,6 +875,7 @@ export class Watch implements AfterViewInit, OnDestroy {
       season: ep.season ?? season,
       bannerUrl: ep.bannerURL || ep.bannerUrl,
       duration: ep.duration ? (typeof ep.duration === 'number' ? `${Math.floor(ep.duration / 60)} min` : String(ep.duration)) : ep.durationHHmm,
+      durationSeconds: Number(ep.durationSeconds) || undefined,
       overview: ep.synopsis || ep.overview || ep.description,
       airDate: ep.airDate || ep.releaseDate || ep.firstAirDate,
       videoResolverUrl: ep.videoResolverURL || ep.urlResolverPath || ep.video?.url,
@@ -881,6 +892,7 @@ export class Watch implements AfterViewInit, OnDestroy {
   private loadEpisodes(seriesId: string, season: number, playFirstEpisode = false): Promise<void> {
     this.episodesSubscription?.unsubscribe();
     this.selectedSeason.set(season);
+    this.loadSeasonDetails(seriesId, season);
     this.loadingEpisodes.set(true);
     this.episodesError.set(null);
     let settle!: () => void;
@@ -896,6 +908,7 @@ export class Watch implements AfterViewInit, OnDestroy {
       const list = this.mapEpisodes(res, season);
 
       this.episodes.set(list);
+      this.episodesSeason.set(season);
 
       if (playFirstEpisode) {
         if (list[0]) this.playEpisode(list[0]);

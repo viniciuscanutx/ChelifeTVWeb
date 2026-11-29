@@ -1,104 +1,59 @@
 @if (!isLoginPage()) {
+@if (!isTopbarHidden()) {
 <header
   class="desktop-navbar"
   [class.is-immersive]="isImmersivePage()"
   [class.is-transparent]="isTransparent()"
 >
   <div class="navbar-container">
-    <div class="nav-left">
-      <a class="brand-logo" routerLink="/">
-        <div class="brand-icon">
-          <i class="bi bi-play-btn-fill"></i>
-        </div>
-      </a>
+    <a class="brand-logo" routerLink="/" aria-label="ChelifeTV, página inicial">
+      <span class="brand-icon" aria-hidden="true"><i class="bi bi-play-btn-fill"></i></span>
+      <span class="brand-name" aria-hidden="true">Chelife<span class="brand-name__accent">TV</span></span>
+    </a>
 
-      <nav class="nav-menu">
-        @if (authService.hasPermission('home.view')) {
-        <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
-          <i class="bi bi-house-door"></i> Início
-        </a>
-        }
-        @if (authService.hasPermission('movies.view')) {
-        <a class="nav-link" routerLink="/movies" routerLinkActive="active">
-          <i class="bi bi-film"></i> Filmes
-        </a>
-        }
-        @if (authService.hasPermission('series.view')) {
-        <a class="nav-link" routerLink="/series" routerLinkActive="active">
-          <i class="bi bi-tv"></i> Séries
-        </a>
-        }
-        @if (authService.hasPermission('channels.view')) {
-        <a class="nav-link" routerLink="/channels" routerLinkActive="active">
-          <i class="bi bi-broadcast"></i> Canais
-        </a>
-        }
-        <a class="nav-link" routerLink="/about" routerLinkActive="active">
-          <i class="bi bi-info-circle"></i> Sobre
-        </a>
-      </nav>
-    </div>
+    <nav class="nav-menu" aria-label="Navegação principal">
+      @if (authService.hasPermission('home.view')) {
+      <a class="nav-link" routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+        <i class="bi bi-house-door-fill" aria-hidden="true"></i> Início
+      </a>
+      }
+      @if (authService.hasPermission('channels.view')) {
+      <a class="nav-link" routerLink="/channels" routerLinkActive="active">
+        <i class="bi bi-broadcast" aria-hidden="true"></i> Canais
+      </a>
+      }
+      @if (authService.hasPermission('search')) {
+      <a class="nav-link" routerLink="/search" routerLinkActive="active">
+        <i class="bi bi-search" aria-hidden="true"></i> Busca
+      </a>
+      }
+      <a class="nav-link" routerLink="/about" routerLinkActive="active">
+        <i class="bi bi-info-circle" aria-hidden="true"></i> Sobre
+      </a>
+    </nav>
 
     <div class="nav-controls">
-      @if (authService.hasPermission('search')) {
-      <div class="desktop-search-wrapper">
-        <div class="search-box">
-          <i class="bi bi-search search-box-icon"></i>
-          <input type="text" class="search-input" placeholder="Buscar filmes, séries..." [value]="searchQuery()"
-            (input)="onSearchInput($event)" (focus)="searchQuery() && dropdownOpen.set(true)" />
-          @if (searchQuery()) {
-          <button class="search-clear-btn" type="button" (click)="clearSearch()">
-            <i class="bi bi-x"></i>
-          </button>
-          }
-        </div>
-
-
-        @if (dropdownOpen()) {
-        <div class="desktop-search-dropdown">
-          @if (isSearching()) {
-          <div class="search-dropdown-state">
-            <i class="bi bi-hourglass-split"></i> Buscando títulos...
-          </div>
-          }
-          @else if (searchResults().length === 0) {
-          <div class="search-dropdown-state">
-            Nenhum resultado encontrado para "{{ searchQuery() }}"
-          </div>
-          }
-          @else {
-          <div class="search-dropdown-results">
-            @for (item of searchResults(); track item.id) {
-            <a class="search-result-item" [routerLink]="['/watch', item.type, item.id]" (click)="clearSearch()">
-              <img class="result-thumb" [src]="item.poster" [alt]="item.title" />
-              <div class="result-info">
-                <span class="result-title">{{ item.title }}</span>
-                <div class="result-meta">
-                  <span class="result-badge">{{ item.type === 'movie' ? 'Filme' : 'Série' }}</span>
-                  @if (item.year) { <span>{{ item.year }}</span> }
-                  @if (item.rating) {
-                  <span class="result-rating"><i class="bi bi-star-fill"></i> {{ item.rating.toFixed(1) }}</span>
-                  }
-                </div>
-              </div>
-            </a>
-            }
-          </div>
-          }
-        </div>
-        }
-      </div>
-      }
+      <button type="button" class="nav-icon-btn" (click)="toggleFullscreen()"
+        [attr.aria-label]="isFullscreen() ? 'Sair da tela cheia' : 'Tela cheia'"
+        [title]="isFullscreen() ? 'Sair da tela cheia' : 'Tela cheia'">
+        <i class="bi" [class.bi-fullscreen]="!isFullscreen()" [class.bi-fullscreen-exit]="isFullscreen()"
+          aria-hidden="true"></i>
+      </button>
 
       <div class="account-menu-wrapper">
-        <button
-          class="user-avatar-btn"
-          type="button"
-          aria-label="Perfil de usuário"
-          [attr.aria-expanded]="accountMenuOpen()"
-          (click)="toggleAccountMenu()"
-        >
-          <app-profile-avatar [url]="authService.currentUser()?.avatarUrl" [giphyId]="authService.currentUser()?.avatarGiphyId" [name]="authService.currentUser()?.name || 'Perfil'" />
+        <button class="user-chip" type="button" aria-haspopup="menu" [attr.aria-expanded]="accountMenuOpen()"
+          (click)="toggleAccountMenu()">
+          <span class="user-chip__avatar">
+            <app-profile-avatar [url]="authService.currentUser()?.avatarUrl"
+              [giphyId]="authService.currentUser()?.avatarGiphyId"
+              [name]="authService.currentUser()?.name || 'Perfil'" />
+          </span>
+          <span class="user-chip__text">
+            <span class="user-chip__name">{{ authService.currentUser()?.name || 'Perfil' }}</span>
+            @if (authService.currentUser()?.roleName; as roleName) {
+            <span class="user-chip__role">{{ roleName }}</span>
+            }
+          </span>
         </button>
 
         @if (accountMenuOpen()) {
@@ -113,6 +68,7 @@
     </div>
   </div>
 </header>
+}
 
 <!-- Mobile iOS Style Bottom Tab Bar -->
 <nav class="mobile-tab-bar" aria-label="Navegação mobile">

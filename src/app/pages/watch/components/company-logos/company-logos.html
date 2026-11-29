@@ -1,0 +1,14 @@
+<section class="watch-block" [attr.aria-labelledby]="headingId()">
+  <h2 class="watch-block__title" [id]="headingId()">{{ heading() }}</h2>
+  <ul class="company-rail" appDragScroll>
+    @for (company of companies(); track company.name) {
+    <li class="company-tile" [title]="company.name">
+      @if (company.logoURL) {
+      <img [src]="company.logoURL" [alt]="company.name" loading="lazy" />
+      } @else {
+      <span class="company-tile__name">{{ company.name }}</span>
+      }
+    </li>
+    }
+  </ul>
+</section>

@@ -1,34 +1,21 @@
 @if (loading()) {
 <main class="watch-page">
-  <div class="hero-section watch-skeleton" role="status" aria-label="Carregando título">
-    <span class="skeleton-block watch-skeleton__backdrop" aria-hidden="true"></span>
-    <div class="hero-content" aria-hidden="true">
-      <span class="skeleton-block watch-skeleton__logo"></span>
-      <span class="skeleton-block watch-skeleton__meta"></span>
-      <span class="skeleton-block watch-skeleton__line"></span>
-      <span class="skeleton-block watch-skeleton__line"></span>
-      <span class="skeleton-block watch-skeleton__line watch-skeleton__line--short"></span>
-      <div class="watch-skeleton__actions">
-        <span class="skeleton-block watch-skeleton__button"></span>
-        <span class="skeleton-block watch-skeleton__button watch-skeleton__button--icon"></span>
-        <span class="skeleton-block watch-skeleton__button watch-skeleton__button--icon"></span>
-      </div>
-    </div>
-  </div>
+  <app-loading-spinner label="Carregando título..." [fullPage]="true" />
 </main>
 }
 @else if (item(); as content) {
+<!-- Fora do <main>: o transform da animação de entrada prenderia o position: fixed ao conteúdo. -->
+<div class="watch-backdrop" aria-hidden="true">
+  <img class="watch-backdrop__image" [src]="tmdbImage(content.backdrop || content.poster, 'w1280')" alt="" />
+</div>
+
+<button class="top-left-btn" routerLink="/home" aria-label="Voltar para o início">
+  <i class="bi bi-arrow-left" aria-hidden="true"></i>
+</button>
+
 <main class="watch-page animate-page-enter">
 
   <div class="hero-section">
-
-    <button class="top-left-btn" routerLink="/home">
-      <i class="bi bi-arrow-left"></i>
-    </button>
-
-    <img class="hero-image" [src]="tmdbImage(content.backdrop, 'w1280')" [alt]="content.poster" />
-    <div class="hero-gradient"></div>
-    <div class="hero-gradient-side"></div>
 
     <div class="hero-content">
 
@@ -48,22 +35,22 @@
         <span>{{ seasonsLabel() }}</span>
         }
 
-        <span class="meta-rating">
-          <i class="bi bi-star-fill"></i> {{ content.rating.toFixed(1) }}
+        @if (content.parentalRating) {
+        <span class="meta-parental" [attr.aria-label]="'Classificação ' + content.parentalRating">{{ content.parentalRating }}</span>
+        }
+
+        @if (content.rating > 0) {
+        <span class="meta-imdb" [attr.aria-label]="'Nota IMDb ' + content.rating.toFixed(1)">
+          <span class="meta-imdb__logo" aria-hidden="true">IMDb</span> {{ content.rating.toFixed(1) }}
         </span>
+        }
 
         @if (isHighQuality()) {
         <span class="meta-4k">4K</span>
         }
         @if (hasBothAudioVersions()) {
-        <label class="meta-audio audio-choice">
-          <select #audioVersion aria-label="Versão de áudio" [value]="selectedAudio()"
-            (change)="setAudio(audioVersion.value === 'sub' ? 'sub' : 'dub')">
-            <option value="dub" aria-label="Dublado">DUB</option>
-            <option value="sub" aria-label="Legendado">LEG</option>
-          </select>
-          <i class="bi bi-chevron-down audio-choice-arrow" aria-hidden="true"></i>
-        </label>
+        <app-select appearance="badge" label="Versão de áudio" [options]="audioOptions" [value]="selectedAudio()"
+          (valueChange)="setAudio($event === 'sub' ? 'sub' : 'dub')" />
         } @else if (hasDubbedVersion()) {
         <span class="meta-audio" aria-label="Dublado" title="Dublado">DUB</span>
         } @else if (hasSubtitledVersion()) {
@@ -79,30 +66,36 @@
       }
 
       @if (content.overview) {
-      <p class="synopsis-hero">{{ content.overview }}</p>
+      <p id="watch-synopsis" class="synopsis-hero"
+        [class.synopsis-hero--clamped]="isLongSynopsis() && !synopsisExpanded()">{{ content.overview }}</p>
+      @if (isLongSynopsis()) {
+      <button type="button" class="synopsis-toggle" (click)="toggleSynopsis()"
+        [attr.aria-expanded]="synopsisExpanded()" aria-controls="watch-synopsis">
+        {{ synopsisExpanded() ? 'Mostrar menos' : 'Mostrar mais' }}
+        <i class="bi" [class.bi-caret-down-fill]="!synopsisExpanded()" [class.bi-caret-up-fill]="synopsisExpanded()" aria-hidden="true"></i>
+      </button>
+      }
       }
 
-      <div class="action-buttons-hero">
+      <!-- "..." desliza os botões extras para o lado e encolhe o Reproduzir -->
+      <div class="action-buttons-hero" [class.is-expanded]="moreMenuOpen()">
         <button class="btn-reproduzir" (click)="openPlayer()">
           <i class="bi bi-play-fill" aria-hidden="true"></i> {{ playButtonLabel() }}
         </button>
 
-        <app-favorite-button [movieId]="content.id" [contentType]="content.type === 'series' ? 'series' : 'movie'" />
-        <div class="more-wrapper">
-          <button class="btn-more" type="button" (click)="toggleMoreMenu()" [attr.aria-expanded]="moreMenuOpen()"
-            aria-label="Mais opções">
-            <i class="bi bi-three-dots"></i>
+        <div class="more-actions" id="watch-more-actions" [attr.inert]="moreMenuOpen() ? null : ''">
+          <app-favorite-button class="more-actions__item" [movieId]="content.id"
+            [contentType]="content.type === 'series' ? 'series' : 'movie'" />
+          <button type="button" class="btn-round more-actions__item" aria-label="Download" title="Download">
+            <i class="bi bi-download" aria-hidden="true"></i>
           </button>
-
-          @if (moreMenuOpen()) {
-          <div class="more-menu">
-            <button type="button" class="more-menu-item">
-              <i class="bi bi-download"></i> Download
-            </button>
-          </div>
-          }
         </div>
 
+        <button class="btn-more" type="button" (click)="toggleMoreMenu()" [attr.aria-expanded]="moreMenuOpen()"
+          aria-controls="watch-more-actions" [attr.aria-label]="moreMenuOpen() ? 'Fechar opções' : 'Mais opções'">
+          <i class="bi" [class.bi-three-dots]="!moreMenuOpen()" [class.bi-three-dots-vertical]="moreMenuOpen()"
+            aria-hidden="true"></i>
+        </button>
       </div>
 
     </div>
@@ -111,60 +104,37 @@
 
   <div class="content-overlay">
 
-    <div class="watch-tabs" role="tablist" aria-label="Seções do título" (keydown)="onTabKeydown($event)">
-      @for (tab of tabs; track tab.id) {
-      <button type="button" class="watch-tab" role="tab" [id]="'watch-tab-' + tab.id"
-        [class.watch-tab--active]="activeTab() === tab.id" [attr.aria-selected]="activeTab() === tab.id"
-        [attr.aria-controls]="'watch-panel-' + tab.id" [attr.tabindex]="activeTab() === tab.id ? 0 : -1"
-        (click)="selectTab(tab.id)">
-        {{ tab.label }}
-      </button>
-      }
-    </div>
-
-    <div id="watch-panel-details" role="tabpanel" aria-labelledby="watch-tab-details"
-      [hidden]="activeTab() !== 'details'">
-
     @if (content.type === 'series') {
     <section class="page-section episodes-section" aria-labelledby="episodes-heading">
-      <div class="episodes-header">
-        <div class="episodes-heading">
-          <h2 class="section-title" id="episodes-heading">Episódios</h2>
-          @if (!loadingEpisodes() && !episodesError()) {
-          <span class="episodes-count">{{ episodes().length }} {{ episodes().length === 1 ? 'episódio' : 'episódios' }}</span>
-          }
-        </div>
-
-        <div class="episodes-controls">
-          <div class="season-picker">
-            <select class="season-select" [value]="selectedSeason()" (change)="onSeasonChange($event)"
-              aria-label="Selecionar temporada" aria-controls="episodes-list">
-              @for (s of seasonsList(); track s) {
-              <option [value]="s">Temporada {{ s }}</option>
-              }
-            </select>
-            <i class="bi bi-chevron-down season-select__icon" aria-hidden="true"></i>
-          </div>
-
-          @if (!loadingEpisodes() && !episodesError() && episodes().length > 0) {
-          <div class="episodes-navigation" role="group" aria-label="Navegar pelos episódios">
-            <button class="episodes-arrow" type="button" (click)="scrollEpisodesLeft()"
-              [disabled]="!canScrollEpisodesLeft()" aria-label="Episódios anteriores" aria-controls="episodes-list">
-              <i class="bi bi-chevron-left" aria-hidden="true"></i>
-            </button>
-            <button class="episodes-arrow" type="button" (click)="scrollEpisodesRight()"
-              [disabled]="!canScrollEpisodesRight()" aria-label="Próximos episódios" aria-controls="episodes-list">
-              <i class="bi bi-chevron-right" aria-hidden="true"></i>
-            </button>
-          </div>
-          }
-        </div>
+      @if (seasonsList().length > 1) {
+      <div class="seasons-header">
+        <h2 class="section-title" id="episodes-heading">Temporadas</h2>
+        <button type="button" class="seasons-view-toggle" (click)="toggleSeasonPosters()"
+          [attr.aria-pressed]="showSeasonPosters()">Pôsteres</button>
       </div>
 
+      <ul class="season-rail" [class.season-rail--compact]="!showSeasonPosters()" appDragScroll>
+        @for (season of seasonCards(); track season.number) {
+        <li>
+          <button type="button" class="season-card" [class.season-card--active]="season.number === selectedSeason()"
+            [attr.aria-pressed]="season.number === selectedSeason()" aria-controls="episodes-list"
+            (click)="selectSeason(season.number)">
+            @if (showSeasonPosters()) {
+            <span class="season-card__poster">
+              <img [src]="season.poster" alt="" loading="lazy" width="165" height="248" />
+            </span>
+            }
+            <span class="season-card__name">{{ season.name }}</span>
+          </button>
+        </li>
+        }
+      </ul>
+      } @else {
+      <h2 class="section-title" id="episodes-heading">{{ seasonCards()[0]?.name ?? 'Temporada 1' }}</h2>
+      }
+
       <div class="episodes-status" role="status" aria-live="polite" aria-atomic="true">
-        @if (loadingEpisodes()) {
-        <span>Carregando episódios da temporada {{ selectedSeason() }}...</span>
-        } @else if (episodesError(); as errorMessage) {
+        @if (episodesError(); as errorMessage) {
         <span>{{ errorMessage }}</span>
         } @else {
         <span class="visually-hidden">{{ episodes().length }} episódios na temporada {{ selectedSeason() }}.</span>
@@ -172,16 +142,9 @@
       </div>
 
       <div id="episodes-list" [attr.aria-busy]="loadingEpisodes()">
-        @if (loadingEpisodes()) {
-        <div class="episodes-skeletons" aria-hidden="true">
-          @for (placeholder of [1, 2, 3, 4]; track placeholder) {
-          <div class="episode-skeleton">
-            <span class="skeleton-block episode-skeleton__image"></span>
-            <span class="skeleton-block episode-skeleton__line"></span>
-            <span class="skeleton-block episode-skeleton__line episode-skeleton__line--short"></span>
-          </div>
-          }
-        </div>
+        <!-- Na troca de temporada os episódios atuais ficam esmaecidos até os novos entrarem deslizando -->
+        @if (loadingEpisodes() && episodes().length === 0) {
+        <app-loading-spinner [label]="'Carregando episódios da temporada ' + selectedSeason() + '...'" />
         } @else if (episodesError()) {
         <div class="episodes-empty">
           <i class="bi bi-cloud-slash" aria-hidden="true"></i>
@@ -198,166 +161,137 @@
           }
         </div>
         } @else {
-        <div class="episodes-rail-wrapper">
-          <div class="episodes-rail" #episodesRail>
-            @for (ep of episodes(); track ep.id || ep.number; let idx = $index) {
-            <article class="episode-card">
-              <div class="episode-card__thumbnail">
-                <img class="episode-card__img" [src]="tmdbImage(ep.bannerUrl || content.backdrop || content.poster, 'w780')" alt=""
-                  loading="lazy" decoding="async" />
+        @for (railSeason of [episodesSeason()]; track railSeason) {
+        <ul class="episodes-rail" appDragScroll [class.episodes-rail--from-right]="seasonSlide() === 'next'"
+          [class.episodes-rail--from-left]="seasonSlide() === 'prev'" [class.episodes-rail--stale]="loadingEpisodes()">
+          @for (view of episodeViews(); track view.episode.id || view.episode.number; let idx = $index) {
+          <li class="episode-card">
+            <img class="episode-card__img" [src]="view.image" alt="" loading="lazy" decoding="async" />
 
-                @if (isEpisodeWatched(ep)) {
-                <span class="episode-card__watched">
-                  <i class="bi bi-check-lg" aria-hidden="true"></i>
-                  <span>Assistido</span>
-                </span>
+            <span class="episode-card__play" aria-hidden="true">
+              <i class="bi bi-play-fill"></i>
+            </span>
+
+            <div class="episode-card__body">
+              <div class="episode-card__tags">
+                <span class="episode-card__tag">{{ episodeTag(view.episode, idx) }}</span>
+                @if (isEpisodeWatched(view.episode)) {
+                <span class="episode-card__watched"><i class="bi bi-check-lg" aria-hidden="true"></i> Assistido</span>
                 }
-
-                <span class="episode-card__play" aria-hidden="true">
-                  <i class="bi bi-play-fill"></i>
-                </span>
+                @if (view.episode.highQuality) {
+                <span class="badge-4k">4K</span>
+                }
               </div>
 
-              <div class="episode-card__body">
-                <div class="episode-card__tags">
-                  <span class="episode-card__tag">{{ episodeTag(ep, idx) }}</span>
-                  @if (ep.highQuality) {
-                  <span class="badge-4k">4K</span>
+              <h3 class="episode-card__title">{{ view.episode.title }}</h3>
+
+              @if (view.overview) {
+              <p class="episode-card__overview">{{ view.overview }}</p>
+              }
+
+              <div class="episode-card__footer">
+                <span class="episode-card__meta">
+                  @if (view.duration) {
+                  <span>{{ view.duration }}</span>
                   }
-                </div>
-
-                <h3 class="episode-card__title">{{ ep.title }}</h3>
-
-                @if (ep.overview) {
-                <p class="episode-card__overview">{{ ep.overview }}</p>
+                  @if (view.rating) {
+                  <span class="episode-card__rating" [attr.aria-label]="'Nota IMDb ' + view.rating">
+                    <span class="meta-imdb__logo" aria-hidden="true">IMDb</span> {{ view.rating }}
+                  </span>
+                  }
+                </span>
+                @if (formatEpisodeDate(view.airDate); as airDate) {
+                <time [attr.datetime]="view.airDate">{{ airDate }}</time>
                 }
-
-                <div class="episode-card__footer">
-                  @if (ep.duration) {
-                  <span class="episode-card__duration"><i class="bi bi-clock" aria-hidden="true"></i> {{ ep.duration }}</span>
-                  }
-                  @if (formatEpisodeDate(ep.airDate); as airDate) {
-                  <time class="episode-card__date" [attr.datetime]="ep.airDate">{{ airDate }}</time>
-                  }
-                </div>
               </div>
+            </div>
 
-              <button class="episode-card__action" type="button" (click)="playEpisode(ep)"
-                [attr.aria-label]="'Reproduzir ' + episodeTag(ep, idx) + ': ' + ep.title + (isEpisodeWatched(ep) ? ', assistido' : '')">
-              </button>
-            </article>
-            }
-          </div>
-        </div>
+            <button class="episode-card__action" type="button" (click)="playEpisode(view.episode)"
+              [attr.aria-label]="'Reproduzir ' + episodeTag(view.episode, idx) + ': ' + view.episode.title + (isEpisodeWatched(view.episode) ? ', assistido' : '')">
+            </button>
+          </li>
+          }
+        </ul>
+        }
         }
       </div>
     </section>
+
+    @if (seriesDetails()?.networks?.length) {
+    <app-company-logos heading="Emissoras" headingId="networks-heading" [companies]="seriesDetails()!.networks" />
+    }
     }
 
-    @if (parentalBadge(); as badge) {
-    <section class="page-section">
-      <h2 class="section-title">Indicação Parental</h2>
-      <div class="parental-badge-row">
-        <span class="parental-badge" [style.color]="badge.color === '#000000' ? '#ffffff' : '#000000'"
-          [style.background-color]="badge.bgColor">{{ badge.label }}</span>
-        <span class="parental-description">{{ badge.description }}</span>
-      </div>
-    </section>
-    } @else if (content.parentalRating) {
-    <section class="page-section">
-      <h2 class="section-title">Indicação Parental</h2>
-      <div class="genres-row">
-        <span>{{ content.parentalRating }}</span>
-      </div>
-    </section>
+    @if (movieDetails()?.productionCompanies?.length) {
+    <app-company-logos heading="Produção" headingId="production-heading" [companies]="movieDetails()!.productionCompanies" />
     }
 
-    <section class="page-section">
-      <button type="button" class="details-toggle" (click)="toggleDetails()" [attr.aria-expanded]="detailsExpanded()">
-        <h2 class="section-title">{{ content.type === 'series' ? 'Detalhes da Série' : 'Detalhes do Filme' }}</h2>
-        <i class="bi" [class.bi-chevron-down]="!detailsExpanded()" [class.bi-chevron-up]="detailsExpanded()"></i>
-      </button>
+    <app-credits-list [contentId]="content.id" [contentType]="content.type" />
 
-      @if (detailsExpanded()) {
-      <div class="details-list">
+    @if (trailers().length > 0) {
+    <app-trailer-list [trailers]="trailers()" />
+    }
+
+    <section class="page-section" aria-labelledby="details-heading">
+      <h2 class="section-title" id="details-heading">{{ content.type === 'series' ? 'Detalhes da série' : 'Detalhes do filme' }}</h2>
+      <dl class="details-list">
+        @if (titleStatus(); as status) {
         <div class="details-row">
-          <span class="details-label">Informações de Lançamento</span>
-          <span class="details-value">{{ content.year }}</span>
+          <dt class="details-label">Status</dt>
+          <dd class="details-value">{{ status }}</dd>
         </div>
-
+        }
+        <div class="details-row">
+          <dt class="details-label">Informações de lançamento</dt>
+          <dd class="details-value">{{ releaseLabel() }}</dd>
+        </div>
         @if (content.type === 'movie' && content.duration) {
         <div class="details-row">
-          <span class="details-label">Duração</span>
-          <span class="details-value">{{ content.duration }}</span>
+          <dt class="details-label">Duração</dt>
+          <dd class="details-value">{{ content.duration }}</dd>
         </div>
         } @else if (content.type === 'series') {
         <div class="details-row">
-          <span class="details-label">Temporadas</span>
-          <span class="details-value">{{ seasonsLabel() }}</span>
+          <dt class="details-label">Temporadas</dt>
+          <dd class="details-value">{{ seasonsLabel() }}</dd>
         </div>
         }
-
+        @if (classificationLabel(); as classification) {
+        <div class="details-row">
+          <dt class="details-label">Classificação</dt>
+          <dd class="details-value">{{ classification }}</dd>
+        </div>
+        }
         @if (content.countryName) {
         <div class="details-row">
-          <span class="details-label">País de Origem</span>
-          <span class="details-value">{{ content.countryName }}</span>
+          <dt class="details-label">País de origem</dt>
+          <dd class="details-value">{{ content.countryName }}</dd>
         </div>
         }
-
         @if (content.originalLanguageName) {
         <div class="details-row">
-          <span class="details-label">Idioma Original</span>
-          <span class="details-value">{{ content.originalLanguageName }}</span>
+          <dt class="details-label">Idioma original</dt>
+          <dd class="details-value">{{ content.originalLanguageName }}</dd>
         </div>
         }
-
-        @if (genresLabel()) {
-        <div class="details-row">
-          <span class="details-label">Gêneros</span>
-          <span class="details-value">{{ genresLabel() }}</span>
-        </div>
-        }
-      </div>
-      }
+      </dl>
     </section>
 
-    <section class="page-section reviews-section" #reviewsSection id="avaliacoes" tabindex="-1" aria-label="Avaliações">
-      <app-movie-reviews [movieId]="content.id" [contentType]="content.type === 'series' ? 'series' : 'movie'" />
-    </section>
-    </div>
-
-    <!-- Créditos só carregam quando a aba é aberta pela primeira vez -->
-    @if (creditsTabVisited()) {
-    <div id="watch-panel-credits" role="tabpanel" aria-labelledby="watch-tab-credits"
-      [hidden]="activeTab() !== 'credits'">
-      <app-credits-list [contentId]="content.id" [contentType]="content.type" />
-    </div>
+    @if (movieDetails()?.collection; as collection) {
+    @if (collection.parts.length > 1) {
+    <app-collection-rail [name]="collection.name" [parts]="collection.parts" />
     }
+    }
+
+    @if (recommended().length > 0) {
+    <app-poster-rail heading="Mais como este" headingId="similar-heading" [items]="recommended()" />
+    }
+
+    <p class="tmdb-credit">Com dados do TMDB</p>
   </div>
-
-  @if (activeTab() === 'details' && recommended().length > 0) {
-    @defer (on viewport) {
-      <app-media-carousel title="Recomendados para você" icon="bi-collection-play" [items]="recommended()" />
-    } @placeholder {
-      <div style="min-height: 200px;"></div>
-    }
-  }
 
 </main>
 
-<!-- Fora do <main>: o transform da animação de entrada prenderia o position: fixed ao conteúdo. -->
-<button
-  type="button"
-  class="reviews-fab"
-  [class.is-hidden]="reviewsInView() || playerOpen()"
-  [attr.aria-hidden]="reviewsInView() || playerOpen()"
-  [attr.tabindex]="reviewsInView() || playerOpen() ? -1 : null"
-  (click)="scrollToReviews()"
-  aria-label="Ir para as avaliações"
->
-  <i class="bi bi-star-fill" aria-hidden="true"></i>
-  <span class="reviews-fab__label">Avaliações</span>
-</button>
 
 @defer (when playerOpen()) {
   <app-video-player-modal [open]="playerOpen()" [src]="playerVideoUrl()" [loading]="resolvingVideo()"

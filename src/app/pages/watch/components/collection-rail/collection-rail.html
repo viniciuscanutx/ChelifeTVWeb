@@ -1,0 +1,29 @@
+<section class="watch-block" aria-labelledby="collection-heading">
+  <h2 class="watch-block__title" id="collection-heading">{{ name() }}</h2>
+  <ul class="collection-rail" appDragScroll>
+    @for (part of parts(); track part.tmdbId) {
+    <li class="collection-item">
+      @if (part.catalogId) {
+      <a class="collection-card" [routerLink]="['/watch', 'movie', part.catalogId]" [attr.aria-label]="'Abrir ' + part.title">
+        <ng-container *ngTemplateOutlet="card; context: { $implicit: part }" />
+      </a>
+      } @else {
+      <div class="collection-card collection-card--unavailable">
+        <ng-container *ngTemplateOutlet="card; context: { $implicit: part }" />
+      </div>
+      }
+    </li>
+    }
+  </ul>
+</section>
+
+<ng-template #card let-part>
+  <span class="collection-card__image">
+    @if (part.backdropURL || part.posterURL) {
+    <img [src]="part.backdropURL || part.posterURL" [alt]="part.title" loading="lazy" width="340" height="192" />
+    } @else {
+    <i class="bi bi-film" aria-hidden="true"></i>
+    }
+  </span>
+  <span class="collection-card__title" [title]="part.title">{{ part.title }}</span>
+</ng-template>

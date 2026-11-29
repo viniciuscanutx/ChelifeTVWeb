@@ -1,6 +1,6 @@
 @if (loading()) {
 <section class="credits-section" aria-busy="true" aria-label="Carregando elenco">
-  <ul class="people-grid" aria-hidden="true">
+  <ul class="people-rail" aria-hidden="true">
     @for (placeholder of skeletonItems; track placeholder) {
     <li class="person person--skeleton">
       <span class="person-photo"></span>
@@ -10,58 +10,35 @@
     }
   </ul>
 </section>
-} @else if (credits().cast.length === 0 && credits().crew.length === 0) {
-<p class="credits-empty" role="status">Elenco não disponível para este título.</p>
-} @else {
-@if (credits().cast.length > 0) {
+} @else if (people().length > 0) {
 <section class="credits-section" aria-labelledby="credits-cast-heading">
   <h2 class="section-title" id="credits-cast-heading">Elenco</h2>
-  <ul class="people-grid">
-    @for (member of credits().cast; track (member.personId ?? member.name) + (member.character ?? '')) {
+  <ul class="people-rail" appDragScroll>
+    @for (member of people(); track member.key) {
     <li>
-      <ng-container
-        *ngTemplateOutlet="personCard; context: { personId: member.personId, name: member.name, photo: member.profileURL, role: member.character }" />
+      @if (member.personId) {
+      <a class="person person--link" [routerLink]="['/person', member.personId]">
+        <ng-container *ngTemplateOutlet="personContent; context: { $implicit: member }" />
+      </a>
+      } @else {
+      <div class="person">
+        <ng-container *ngTemplateOutlet="personContent; context: { $implicit: member }" />
+      </div>
+      }
     </li>
     }
   </ul>
 </section>
 }
 
-@if (credits().crew.length > 0) {
-<section class="credits-section" aria-labelledby="credits-crew-heading">
-  <h2 class="section-title" id="credits-crew-heading">Equipe técnica</h2>
-  <ul class="people-grid">
-    @for (member of credits().crew; track member.personId ?? member.name) {
-    <li>
-      <ng-container
-        *ngTemplateOutlet="personCard; context: { personId: member.personId, name: member.name, photo: member.profileURL, role: formatCrewJobs(member.jobs) }" />
-    </li>
-    }
-  </ul>
-</section>
-}
-}
-
-<ng-template #personCard let-personId="personId" let-name="name" let-photo="photo" let-role="role">
-  @if (personId) {
-  <a class="person person--link" [routerLink]="['/person', personId]">
-    <ng-container *ngTemplateOutlet="personContent; context: { name: name, photo: photo, role: role }" />
-  </a>
+<ng-template #personContent let-member>
+  @if (member.photo) {
+  <img class="person-photo" [src]="member.photo" [alt]="member.name" loading="lazy" width="118" height="118" />
   } @else {
-  <div class="person">
-    <ng-container *ngTemplateOutlet="personContent; context: { name: name, photo: photo, role: role }" />
-  </div>
+  <span class="person-photo person-photo--initials" aria-hidden="true">{{ initials(member.name) }}</span>
   }
-</ng-template>
-
-<ng-template #personContent let-name="name" let-photo="photo" let-role="role">
-  @if (photo) {
-  <img class="person-photo" [src]="photo" [alt]="name" loading="lazy" width="120" height="120" />
-  } @else {
-  <span class="person-photo person-photo--initials" aria-hidden="true">{{ initials(name) }}</span>
-  }
-  <span class="person-name">{{ name }}</span>
-  @if (role) {
-  <span class="person-role">{{ role }}</span>
+  <span class="person-name" [title]="member.name">{{ member.name }}</span>
+  @if (member.role) {
+  <span class="person-role" [title]="member.role">{{ member.role }}</span>
   }
 </ng-template>

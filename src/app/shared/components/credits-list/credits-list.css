@@ -1,28 +1,38 @@
 .credits-section {
-  padding: 28px 0;
+  padding: 8px 0 20px;
 }
 
 .section-title {
-  font-size: 26px;
-  font-weight: 700;
+  font-size: 28px;
+  font-weight: 600;
   color: var(--color-text);
   margin: 0 0 18px;
 }
 
-.people-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  gap: 28px 20px;
-  margin: 0;
-  padding: 0;
+.people-rail {
+  display: flex;
+  gap: 24px;
+  margin: 0 calc(var(--hero-gutter, 0px) * -1);
+  padding: 4px var(--hero-gutter, 0px) 8px;
   list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.people-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.people-rail > li {
+  flex: 0 0 132px;
+  min-width: 0;
 }
 
 .person {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   text-align: center;
 }
 
@@ -38,11 +48,7 @@
 
 .person--link:hover .person-photo {
   transform: scale(1.05);
-  box-shadow: 0 0 0 3px var(--color-accent-shadow);
-}
-
-.person--link:hover .person-name {
-  color: var(--color-accent-hover);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.35);
 }
 
 .person--link:focus-visible {
@@ -50,19 +56,14 @@
   outline-offset: 6px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .person--link .person-photo {
-    transition: none;
-  }
-}
-
 .person-photo {
-  width: 120px;
-  height: 120px;
-  margin-bottom: 8px;
+  width: 118px;
+  height: 118px;
+  margin-bottom: 12px;
   border-radius: 50%;
   object-fit: cover;
-  background-color: var(--color-surface);
+  background-color: rgba(255, 255, 255, 0.1);
+  -webkit-user-drag: none;
 }
 
 .person-photo--initials {
@@ -74,31 +75,32 @@
   color: var(--color-text-secondary);
 }
 
-.person-name {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--color-text);
+.person-name,
+.person-role {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   line-height: 1.3;
+}
+
+.person-name {
+  font-size: 18px;
+  font-weight: 500;
+  color: var(--color-text);
 }
 
 .person-role {
-  font-size: 13px;
-  color: var(--color-text-muted);
-  line-height: 1.3;
-}
-
-.credits-empty {
-  padding: 48px 0;
-  margin: 0;
-  text-align: center;
-  color: var(--color-text-muted);
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .skeleton-line {
   width: 90px;
   height: 12px;
+  margin-top: 6px;
   border-radius: 6px;
-  background-color: var(--color-surface);
+  background-color: rgba(255, 255, 255, 0.1);
 }
 
 .skeleton-line--short {
@@ -117,6 +119,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .person--link .person-photo {
+    transition: none;
+  }
+
   .person--skeleton .person-photo,
   .person--skeleton .skeleton-line {
     animation: none;
@@ -125,16 +131,27 @@
 
 @media (max-width: 576px) {
   .section-title {
-    font-size: 22px;
+    font-size: 21px;
   }
 
-  .people-grid {
-    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
-    gap: 22px 12px;
+  .people-rail {
+    gap: 16px;
+  }
+
+  .people-rail > li {
+    flex-basis: 96px;
   }
 
   .person-photo {
     width: 88px;
     height: 88px;
+  }
+
+  .person-name {
+    font-size: 14px;
+  }
+
+  .person-role {
+    font-size: 13px;
   }
 }

@@ -42,6 +42,67 @@ export interface CreditsResponse {
   crew: CrewMemberResponse[];
 }
 
+export interface CompanyResponse {
+  name: string;
+  logoURL?: string | null;
+}
+
+export interface TrailerResponse {
+  youtubeId: string;
+  name: string;
+  /** Tipo do TMDB: Trailer, Teaser, Clip, Featurette... */
+  type: string;
+  publishedAt?: string | null;
+}
+
+export interface CollectionPartResponse {
+  tmdbId: number;
+  title: string;
+  year?: number | null;
+  backdropURL?: string | null;
+  posterURL?: string | null;
+  /** Id do filme no catálogo, quando ele está cadastrado no site. */
+  catalogId?: string | null;
+}
+
+export interface MovieDetailsResponse {
+  status?: string | null;
+  releaseDate?: string | null;
+  productionCompanies: CompanyResponse[];
+  trailers: TrailerResponse[];
+  collection?: { name: string; parts: CollectionPartResponse[] } | null;
+}
+
+export interface SeasonSummaryResponse {
+  seasonNumber: number;
+  name: string;
+  posterURL?: string | null;
+  episodeCount?: number | null;
+  airDate?: string | null;
+}
+
+export interface SeriesDetailsResponse {
+  status?: string | null;
+  firstAirDate?: string | null;
+  networks: CompanyResponse[];
+  productionCompanies: CompanyResponse[];
+  trailers: TrailerResponse[];
+  seasons: SeasonSummaryResponse[];
+}
+
+export interface SeasonEpisodeDetailsResponse {
+  episodeNumber: number;
+  name: string;
+  overview?: string | null;
+  airDate?: string | null;
+  voteAverage?: number | null;
+  stillURL?: string | null;
+}
+
+export interface SeasonDetailsResponse {
+  episodes: SeasonEpisodeDetailsResponse[];
+}
+
 export interface PersonCreditResponse {
   tmdbId: number;
   mediaType: 'movie' | 'series';
@@ -98,6 +159,11 @@ export interface EpisodeResponse {
   videoResolverURL: string | null;
   alternativeVideoResolverURL?: string | null;
   highQuality?: boolean;
+}
+
+export interface FeaturedResponse {
+  content: MovieResponse | SeriesSummaryResponse;
+  type: 'movie' | 'series';
 }
 
 export interface HomeResponse {

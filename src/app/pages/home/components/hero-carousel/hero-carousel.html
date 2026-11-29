@@ -1,0 +1,71 @@
+<section class="hero-carousel" aria-roledescription="carrossel" aria-label="Destaques" (mouseenter)="paused.set(true)"
+  (mouseleave)="paused.set(false)" (focusin)="paused.set(true)" (focusout)="paused.set(false)">
+
+  <div class="hero-carousel__backdrops" aria-hidden="true">
+    @for (slide of slides(); track slide.item.type + slide.item.id; let idx = $index) {
+    @if (isNear(idx)) {
+    <img class="hero-carousel__backdrop" [class.is-active]="idx === activeIndex()"
+      [src]="tmdbImage(slide.item.backdrop || slide.item.poster, 'w1280')" alt="" />
+    }
+    }
+    <div class="hero-carousel__shade"></div>
+  </div>
+
+  @if (activeSlide(); as slide) {
+  <!-- Recriado a cada troca para o texto entrar junto com a imagem -->
+  @for (key of [slide.item.type + slide.item.id]; track key) {
+  <div class="hero-carousel__content" aria-roledescription="slide"
+    [attr.aria-label]="(activeIndex() + 1) + ' de ' + slides().length">
+    @if (logoUrl(slide.item); as logo) {
+    <h2 class="hero-carousel__title hero-carousel__title--logo">
+      <img class="hero-carousel__logo" [src]="logo" [alt]="slide.item.title" (error)="onLogoError(slide.item)" />
+    </h2>
+    } @else {
+    <h2 class="hero-carousel__title">{{ slide.item.title }}</h2>
+    }
+
+    <p class="hero-carousel__meta">{{ metaLine(slide) }}</p>
+
+    <div class="hero-carousel__facts">
+      @if (slide.parentalRating || statusById()[slide.item.id]) {
+      <span class="hero-carousel__badge">
+        @if (slide.parentalRating) {
+        <span>{{ slide.parentalRating }}</span>
+        }
+        @if (slide.parentalRating && statusById()[slide.item.id]) {
+        <span class="hero-carousel__badge-divider" aria-hidden="true"></span>
+        }
+        @if (statusById()[slide.item.id]; as status) {
+        <span>{{ status }}</span>
+        }
+      </span>
+      }
+      @if (slide.item.rating > 0) {
+      <span class="hero-carousel__imdb" [attr.aria-label]="'Nota IMDb ' + slide.item.rating.toFixed(1)">
+        <span class="hero-carousel__imdb-logo" aria-hidden="true">IMDb</span> {{ slide.item.rating.toFixed(1) }}
+      </span>
+      }
+      @if (slide.language) {
+      <span class="hero-carousel__language" [attr.aria-label]="'Idioma original ' + slide.language">{{ slide.language }}</span>
+      }
+    </div>
+
+    @if (slide.item.overview) {
+    <p class="hero-carousel__overview">{{ slide.item.overview }}</p>
+    }
+
+    <a class="hero-carousel__details" [routerLink]="['/watch', slide.item.type, slide.item.id]">Ver detalhes</a>
+  </div>
+  }
+  }
+
+  @if (slides().length > 1) {
+  <div class="hero-carousel__dots" role="group" aria-label="Escolher destaque">
+    @for (slide of slides(); track slide.item.type + slide.item.id; let idx = $index) {
+    <button type="button" class="hero-carousel__dot" [class.is-active]="idx === activeIndex()"
+      [attr.aria-current]="idx === activeIndex() ? 'true' : null"
+      [attr.aria-label]="'Destaque ' + (idx + 1) + ': ' + slide.item.title" (click)="goTo(idx)"></button>
+    }
+  </div>
+  }
+</section>

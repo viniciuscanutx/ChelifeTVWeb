@@ -1,6 +1,6 @@
 <section class="credit-list-section" [attr.aria-labelledby]="headingId()">
   <h2 class="section-title" [id]="headingId()">{{ heading() }}</h2>
-  <ul class="credit-list">
+  <ul class="credit-list" appDragScroll>
     @for (credit of credits(); track credit.mediaType + (credit.catalogId ?? credit.tmdbId)) {
     <li class="credit-item">
       @if (credit.catalogId) {
@@ -21,7 +21,7 @@
 <ng-template #creditCard let-credit>
   <span class="credit-poster">
     @if (credit.posterURL) {
-    <img [src]="credit.posterURL" [alt]="credit.title" loading="lazy" width="160" height="240" />
+    <img [src]="credit.posterURL" [alt]="credit.title" loading="lazy" width="208" height="308" />
     } @else {
     <span class="credit-poster-fallback" aria-hidden="true"><i class="bi bi-film"></i></span>
     }

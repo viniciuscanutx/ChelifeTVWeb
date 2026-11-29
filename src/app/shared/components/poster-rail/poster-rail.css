@@ -1,0 +1,289 @@
+.poster-rail-block {
+  padding: 8px 0 20px;
+}
+
+.poster-rail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 0 10px;
+}
+
+.poster-rail-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.poster-rail-arrows {
+  display: flex;
+  gap: 8px;
+}
+
+.poster-rail-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.poster-rail-arrow:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.poster-rail-arrow:focus-visible,
+.poster-card:focus-visible,
+.hover-card__details:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 4px;
+}
+
+.poster-rail {
+  display: flex;
+  gap: 12px;
+  margin: 0 calc(var(--hero-gutter, 0px) * -1);
+  padding: 16px var(--hero-gutter, 0px) 4px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.poster-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.poster-item {
+  flex: 0 0 208px;
+  min-width: 0;
+  transition: transform 0.25s ease;
+}
+
+.poster-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 12px;
+}
+
+.poster-card__image {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  margin-bottom: 8px;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.1);
+  transition: box-shadow 0.25s ease;
+}
+
+.poster-card__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .poster-item:hover {
+    transform: translateY(-4px) scale(1.04);
+  }
+
+  .poster-item:hover .poster-card__image {
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/* Aba "#N Hoje" presa no topo do pôster */
+.poster-card__rank {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  padding: 3px 10px;
+  border-radius: 0 0 8px 8px;
+  background: var(--color-accent);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.poster-card__rating {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 40px 0 10px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.75), transparent);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.poster-card__rating i {
+  color: #f5c518;
+  font-size: 12px;
+}
+
+.poster-card__title {
+  font-size: 18px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.poster-card__year {
+  font-size: 15px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* ===== Card de prévia no hover ===== */
+.hover-card {
+  position: fixed;
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  width: 480px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #11121a;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  animation: hover-card-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes hover-card-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+.hover-card__image {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.hover-card__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hover-card__image::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, #11121a 0%, rgba(17, 18, 26, 0.4) 45%, transparent 75%);
+}
+
+.hover-card__title {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 8px;
+  z-index: 1;
+  margin: 0;
+  color: #ffffff;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hover-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 20px 20px;
+}
+
+.hover-card__meta {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.hover-card__overview {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 16px;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hover-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.hover-card__details {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--color-accent);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+
+.hover-card__details:hover {
+  background: var(--color-accent-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster-item,
+  .poster-card__image,
+  .hover-card {
+    transition: none;
+    animation: none;
+  }
+}
+
+@media (max-width: 576px) {
+  .poster-rail-title {
+    font-size: 21px;
+  }
+
+  .poster-item {
+    flex-basis: 140px;
+  }
+
+  .poster-card__title {
+    font-size: 15px;
+  }
+
+  .poster-card__rank {
+    font-size: 11px;
+  }
+}

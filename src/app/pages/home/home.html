@@ -1,9 +1,6 @@
 @if (loading()) {
 <main class="home-wrapper">
-  <div class="hero-skeleton" role="status" aria-label="Carregando destaque">
-    <span class="skeleton-block hero-skeleton__block" aria-hidden="true"></span>
-  </div>
-  <app-poster-rows-skeleton [rows]="4" label="Carregando catálogo" />
+  <app-loading-spinner label="Carregando..." [fullPage]="true" />
 </main>
 }
 @else if (error()) {
@@ -13,52 +10,17 @@
 </div>
 }
 @else {
-<main class="home-wrapper animate-page-enter">
-  @if (heroItem(); as hero) {
-  <section class="hero-banner">
-
-    <div class="hero-backdrop-container">
-      <img class="hero-backdrop" [src]="tmdbImage(hero.backdrop || hero.poster, 'w1280')" [alt]="hero.title" />
-      <div class="hero-gradient-left"></div>
-      <div class="hero-gradient-bottom"></div>
-    </div>
-
-    <div class="hero-content">
-      <div class="hero-badge">
-        <i class="bi bi-stars"></i> EM DESTAQUE
-      </div>
-
-      @if (heroLogoUrl(); as logoUrl) {
-      <h1 class="hero-title hero-title--logo">
-        <img class="hero-logo" [src]="tmdbImage(logoUrl, 'w500')" [alt]="hero.title" (error)="heroLogoFailed.set(true)" />
-      </h1>
-      } @else {
-      <h1 class="hero-title">{{ hero.title }}</h1>
-      }
-
-      @if (hero.overview) {
-      <p class="hero-overview">{{ hero.overview }}</p>
-      }
-
-      <div class="hero-actions">
-        <a class="btn-hero-primary" [routerLink]="['/watch', hero.type, hero.id]">
-          <i class="bi bi-play-fill"></i> Assistir
-        </a>
-      </div>
-    </div>
-  </section>
+<main class="home-wrapper home-wrapper--enter">
+  @if (heroSlides().length > 0) {
+  <app-hero-carousel [slides]="heroSlides()" />
   }
 
   <div class="carousels-container">
     @if (continueWatchingItems().length > 0) {
-    <section class="continue-section">
-      <div class="carousel-header mb-3">
-        <h2 class="section-title">
-          <i class="bi bi-play-circle-fill me-2 text-purple"></i> Continuar Assistindo
-        </h2>
-      </div>
+    <section class="continue-section" aria-labelledby="continue-heading">
+      <h2 class="section-title" id="continue-heading">Continuar Assistindo</h2>
 
-      <div class="continue-grid">
+      <div class="continue-grid" appDragScroll>
         @for (item of continueWatchingItems(); track item.contentId) {
         <div class="continue-card" [routerLink]="['/watch', item.type, item.contentId]"
           [queryParams]="{ autoplay: 'true', episodeId: item.episodeId, season: item.season }">
@@ -95,16 +57,24 @@
     </section>
     }
 
-    @if (trending().length > 0) {
-    <app-media-carousel title="Adicionados Recentemente" icon="bi-fire" [items]="trending()" />
+    @if (popularMovies().length > 0) {
+    <app-poster-rail heading="Filmes Populares" headingId="popular-movies-heading" [items]="popularMovies()"
+      [ranked]="true" [showArrows]="true" [hoverPreview]="true" />
     }
 
-    @for (rail of categoryRails(); track rail.title) {
-    <app-media-carousel [title]="rail.title" [icon]="rail.icon" [items]="rail.items" />
+    @if (popularSeries().length > 0) {
+    <app-poster-rail heading="Séries Populares" headingId="popular-series-heading" [items]="popularSeries()"
+      [ranked]="true" [showArrows]="true" [hoverPreview]="true" />
+    }
+
+    @for (rail of categoryRails(); track rail.title; let idx = $index) {
+    <app-poster-rail [heading]="rail.title" [headingId]="'category-rail-' + idx" [items]="rail.items"
+      [showArrows]="true" [hoverPreview]="true" />
     }
 
     @if (topRated().length > 0) {
-    <app-media-carousel title="Mais Bem Avaliados (IMDb)" icon="bi-graph-up-arrow" [items]="topRated()" />
+    <app-poster-rail heading="Mais Bem Avaliados (IMDb)" headingId="top-rated-heading" [items]="topRated()"
+      [showArrows]="true" [hoverPreview]="true" />
     }
   </div>
 </main>

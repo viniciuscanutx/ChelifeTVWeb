@@ -29,7 +29,7 @@ describe('Watch episode loading', () => {
     await TestBed.configureTestingModule({
       imports: [Watch],
       providers: [
-        { provide: ContentApiService, useValue: { getEpisodes } },
+        { provide: ContentApiService, useValue: { getEpisodes, getSeasonDetails: vi.fn(() => of(null)) } },
         {
           provide: WatchProgressService,
           useValue: { getItemProgress: vi.fn(() => null) },

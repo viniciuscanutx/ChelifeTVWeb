@@ -3,27 +3,45 @@ import { catchError, of } from 'rxjs';
 import { ContentApiService } from '../../shared/data/content-api.service';
 import type { ChannelCategoryGroup, ChannelResponse, VideoSource } from '../../shared/data/content-api.types';
 import { VideoPlayerModal } from '../../shared/components/video-player-modal/video-player-modal';
-import { FilterBar, FilterOption } from '../../shared/components/filter-bar/filter-bar';
+import { LoadingSpinner } from '../../shared/components/loading-spinner/loading-spinner';
+import { ChannelFavoritesService } from '../../shared/services/channel-favorites.service';
 import { capitalizeFirstLetter } from '../../utils/utils';
+
+const ALL_GROUP = 'todos';
+const FAVORITES_GROUP = 'favoritos';
+
+interface ChannelGroupEntry {
+  value: string;
+  label: string;
+  count: number;
+}
+
+function normalize(text: string | undefined): string {
+  return (text ?? '').toLocaleLowerCase('pt-BR');
+}
 
 @Component({
   selector: 'app-channels',
-  imports: [VideoPlayerModal, FilterBar],
+  imports: [VideoPlayerModal, LoadingSpinner],
   templateUrl: './channels.html',
   styleUrl: './channels.css',
 })
 export class ChannelsPage implements OnInit {
   readonly capitalizeFirstLetter = capitalizeFirstLetter;
-  readonly channelSkeletonItems = Array.from({ length: 12 }, (_, index) => index);
+  readonly allGroup = ALL_GROUP;
+  readonly favoritesGroup = FAVORITES_GROUP;
 
   private readonly api = inject(ContentApiService);
+  readonly favorites = inject(ChannelFavoritesService);
 
   readonly groups = signal<ChannelCategoryGroup[]>([]);
   readonly loading = signal<boolean>(true);
   readonly error = signal<string | null>(null);
 
-  readonly searchTerm = signal<string>('');
-  readonly selectedCategory = signal<string>('todos');
+  // Busca da lateral (grupos) e busca da grade (canais)
+  readonly groupSearch = signal('');
+  readonly channelSearch = signal('');
+  readonly selectedGroup = signal<string>(ALL_GROUP);
 
   readonly activeChannel = signal<ChannelResponse | null>(null);
   readonly playerOpen = signal<boolean>(false);
@@ -32,57 +50,56 @@ export class ChannelsPage implements OnInit {
   readonly streamSources = signal<VideoSource[]>([]);
   readonly resolvingStream = signal<boolean>(false);
 
-  readonly categoriesList = computed<string[]>(() => {
-    const set = new Set<string>();
+  // Lista única de canais (a API pode repetir o canal em mais de um grupo), em ordem alfabética
+  readonly allChannels = computed<ChannelResponse[]>(() => {
+    const byId = new Map<string, ChannelResponse>();
     for (const group of this.groups()) {
-      if (group.category) {
-        set.add(group.category);
-      }
-      if (group.items) {
-        for (const ch of group.items) {
-          if (Array.isArray(ch.categories)) {
-            ch.categories.forEach((c) => set.add(c));
-          }
-        }
+      for (const channel of group.items ?? []) byId.set(channel.id, channel);
+    }
+    return [...byId.values()].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'));
+  });
+
+  readonly groupEntries = computed<ChannelGroupEntry[]>(() => {
+    const counts = new Map<string, number>();
+    for (const channel of this.allChannels()) {
+      for (const category of new Set(channel.categories.map(normalize))) {
+        counts.set(category, (counts.get(category) ?? 0) + 1);
       }
     }
-    return ['todos', ...Array.from(set)];
+    const categories = [...counts.entries()]
+      .sort(([a], [b]) => a.localeCompare(b, 'pt-BR'))
+      .map(([value, count]) => ({ value, label: capitalizeFirstLetter(value), count }));
+    const favoritesCount = this.allChannels().filter((channel) => this.favorites.favoriteIds().has(channel.id)).length;
+    return [
+      { value: ALL_GROUP, label: 'Todos', count: this.allChannels().length },
+      { value: FAVORITES_GROUP, label: 'Favoritos', count: favoritesCount },
+      ...categories,
+    ];
   });
 
-  readonly categoryFilterOptions = computed<FilterOption[]>(() =>
-    this.categoriesList()
-      .filter((c) => c !== 'todos')
-      .map((c) => ({ value: c, label: capitalizeFirstLetter(c) })),
-  );
-
-  readonly filteredGroups = computed<ChannelCategoryGroup[]>(() => {
-    const term = this.searchTerm().trim().toLowerCase();
-    const cat = this.selectedCategory().toLowerCase();
-
-    return this.groups()
-      .map((group) => {
-        const matchesCategoryGroup = cat === 'todos' || group.category?.toLowerCase() === cat;
-
-        const items = (group.items || []).filter((ch) => {
-          const matchesTerm = !term || ch.title?.toLowerCase().includes(term);
-          const matchesItemCat =
-            cat === 'todos' ||
-            matchesCategoryGroup ||
-            (Array.isArray(ch.categories) && ch.categories.some((c) => c.toLowerCase() === cat));
-          return matchesTerm && matchesItemCat;
-        });
-
-        return {
-          category: group.category,
-          items,
-        };
-      })
-      .filter((group) => group.items.length > 0);
+  // Busca da lateral acha o grupo pelo nome ou por um canal que está nele
+  readonly visibleGroupEntries = computed<ChannelGroupEntry[]>(() => {
+    const term = normalize(this.groupSearch().trim());
+    if (!term) return this.groupEntries();
+    return this.groupEntries().filter(
+      (entry) =>
+        entry.value === ALL_GROUP ||
+        normalize(entry.label).includes(term) ||
+        this.channelsOf(entry.value).some((channel) => normalize(channel.title).includes(term)),
+    );
   });
 
-  readonly totalChannelsCount = computed<number>(() => {
-    return this.filteredGroups().reduce((acc, g) => acc + g.items.length, 0);
+  readonly visibleChannels = computed<ChannelResponse[]>(() => {
+    const term = normalize(this.channelSearch().trim());
+    return this.channelsOf(this.selectedGroup()).filter(
+      (channel) =>
+        !term ||
+        normalize(channel.title).includes(term) ||
+        channel.categories.some((category) => normalize(category).includes(term)),
+    );
   });
+
+  readonly totalChannelsCount = computed(() => this.allChannels().length);
 
   ngOnInit(): void {
     this.loadChannels();
@@ -159,6 +176,33 @@ export class ChannelsPage implements OnInit {
       urlResolverPath: ch.urlResolverPath || ch.videoResolverURL || ch.resolverPath,
       videoResolverURL: ch.videoResolverURL || ch.urlResolverPath,
     };
+  }
+
+  selectGroup(value: string): void {
+    this.selectedGroup.set(value);
+  }
+
+  clearFilters(): void {
+    this.channelSearch.set('');
+    this.selectedGroup.set(ALL_GROUP);
+  }
+
+  onGroupSearch(event: Event): void {
+    this.groupSearch.set((event.target as HTMLInputElement).value);
+  }
+
+  onChannelSearch(event: Event): void {
+    this.channelSearch.set((event.target as HTMLInputElement).value);
+  }
+
+  logoOf(channel: ChannelResponse): string | null {
+    return channel.logoUrl || channel.logoURL || channel.posterURL || null;
+  }
+
+  private channelsOf(group: string): ChannelResponse[] {
+    if (group === ALL_GROUP) return this.allChannels();
+    if (group === FAVORITES_GROUP) return this.allChannels().filter((channel) => this.favorites.favoriteIds().has(channel.id));
+    return this.allChannels().filter((channel) => channel.categories.some((category) => normalize(category) === group));
   }
 
   playChannel(channel: ChannelResponse): void {

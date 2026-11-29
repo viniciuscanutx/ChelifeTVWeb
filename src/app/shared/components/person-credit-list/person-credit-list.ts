@@ -3,10 +3,11 @@ import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PersonCreditResponse } from '../../data/content-api.types';
 import { formatCrewJobs } from '../../data/crew-jobs';
+import { DragScrollDirective } from '../../directives/drag-scroll.directive';
 
 @Component({
   selector: 'app-person-credit-list',
-  imports: [NgTemplateOutlet, RouterLink],
+  imports: [NgTemplateOutlet, RouterLink, DragScrollDirective],
   templateUrl: './person-credit-list.html',
   styleUrl: './person-credit-list.css',
 })

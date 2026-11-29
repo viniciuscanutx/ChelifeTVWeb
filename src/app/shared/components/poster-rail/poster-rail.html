@@ -1,0 +1,66 @@
+<section class="poster-rail-block" [attr.aria-labelledby]="headingId()">
+  <div class="poster-rail-header">
+    <h2 class="poster-rail-title" [id]="headingId()">{{ heading() }}</h2>
+    @if (showArrows()) {
+    <div class="poster-rail-arrows">
+      @if (canScrollPrev()) {
+      <button type="button" class="poster-rail-arrow" (click)="scrollPage(-1)" aria-label="Títulos anteriores">
+        <i class="bi bi-chevron-left" aria-hidden="true"></i>
+      </button>
+      }
+      @if (canScrollNext()) {
+      <button type="button" class="poster-rail-arrow" (click)="scrollPage(1)" aria-label="Próximos títulos">
+        <i class="bi bi-chevron-right" aria-hidden="true"></i>
+      </button>
+      }
+    </div>
+    }
+  </div>
+
+  <ul class="poster-rail" #rail appDragScroll (scroll)="updateScrollState(); closeHoverCard()">
+    @for (item of items(); track item.type + item.id; let idx = $index) {
+    <li class="poster-item" (mouseenter)="onItemEnter(item, $event)" (mouseleave)="onItemLeave()">
+      <a class="poster-card" [routerLink]="['/watch', item.type, item.id]" [attr.aria-label]="'Abrir ' + item.title">
+        <span class="poster-card__image">
+          <img [src]="item.poster" [alt]="item.title" loading="lazy" width="208" height="308" />
+          @if (ranked()) {
+          <span class="poster-card__rank">#{{ idx + 1 }} Hoje</span>
+          }
+          @if (item.rating > 0) {
+          <span class="poster-card__rating"><i class="bi bi-star-fill" aria-hidden="true"></i> {{ item.rating.toFixed(1) }}</span>
+          }
+        </span>
+        <span class="poster-card__title" [title]="item.title">{{ item.title }}</span>
+        @if (item.year) {
+        <span class="poster-card__year">{{ item.year }}</span>
+        }
+      </a>
+    </li>
+    }
+  </ul>
+</section>
+
+@if (hoverCard(); as card) {
+<!-- Card de prévia: só mouse; o pôster continua sendo o link acessível por teclado -->
+<div class="hover-card" [style.left.px]="card.left" [style.top.px]="card.top" (mouseenter)="onHoverCardEnter()"
+  (mouseleave)="scheduleClose()">
+  <div class="hover-card__image">
+    <img [src]="tmdbImage(card.item.backdrop || card.item.poster, 'w780')" alt="" />
+    <h3 class="hover-card__title">{{ card.item.title }}</h3>
+  </div>
+  <div class="hover-card__body">
+    <p class="hover-card__meta">
+      {{ card.item.type === 'movie' ? 'Filme' : 'Série' }}@if (card.item.year) { • {{ card.item.year }}}@if (card.item.rating > 0) { • IMDb {{ card.item.rating.toFixed(1) }}}
+    </p>
+    @if (card.item.overview) {
+    <p class="hover-card__overview">{{ card.item.overview }}</p>
+    }
+    <div class="hover-card__actions">
+      <a class="hover-card__details" [routerLink]="['/watch', card.item.type, card.item.id]" (click)="closeHoverCard()">
+        Ver detalhes <i class="bi bi-arrow-right" aria-hidden="true"></i>
+      </a>
+      <app-favorite-button class="hover-card__favorite" [movieId]="card.item.id" [contentType]="card.item.type" />
+    </div>
+  </div>
+</div>
+}

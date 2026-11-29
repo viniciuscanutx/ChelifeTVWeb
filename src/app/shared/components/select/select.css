@@ -1,0 +1,189 @@
+:host {
+  position: relative;
+  display: inline-block;
+}
+
+.select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-width: 100%;
+  padding: 9px 16px;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.select-trigger:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.select-trigger.is-open {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+
+.select-trigger:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.select-trigger:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.select-trigger__caret {
+  font-size: 12px;
+  transition: transform 0.2s ease;
+}
+
+.select-trigger.is-open .select-trigger__caret {
+  transform: rotate(180deg);
+}
+
+.select-listbox {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 50;
+  min-width: 100%;
+  max-width: 300px;
+  max-height: 320px;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  background: #16161f;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  outline: none;
+  scrollbar-width: thin;
+  animation: select-listbox-in 0.16s ease-out both;
+}
+
+.select-listbox.is-end {
+  left: auto;
+  right: 0;
+}
+
+@keyframes select-listbox-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+.select-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px;
+  border-radius: 9px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.select-option.is-active {
+  background: rgba(255, 255, 255, 0.07);
+  color: #ffffff;
+}
+
+.select-listbox:focus-visible .select-option.is-active {
+  outline: 2px solid var(--color-accent);
+  outline-offset: -2px;
+}
+
+.select-option.is-selected {
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.select-option__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.select-option__check {
+  color: var(--color-accent);
+  font-size: 16px;
+}
+
+/* Aparência compacta: barras de filtro */
+:host(.select--compact) .select-trigger {
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+:host(.select--compact) .select-trigger.is-open,
+:host(.select--compact) .select-trigger:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+:host(.select--compact) .select-option {
+  font-size: 14px;
+}
+
+/* Aparência de selo: mesmo visual do DUB/LEG da linha de meta */
+:host(.select--badge) .select-trigger {
+  gap: 6px;
+  padding: 3px 9px;
+  border: none;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #0057a8 0%, #003366 100%);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+:host(.select--badge) .select-trigger.is-open {
+  background: linear-gradient(135deg, #0a6bc4 0%, #00427f 100%);
+}
+
+:host(.select--badge) .select-trigger__caret {
+  font-size: 9px;
+}
+
+:host(.select--badge) .select-listbox {
+  min-width: 120px;
+}
+
+:host(.select--badge) .select-option {
+  font-size: 14px;
+  letter-spacing: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .select-listbox {
+    animation: none;
+  }
+
+  .select-trigger__caret {
+    transition: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .select-trigger {
+    font-size: 15px;
+  }
+}

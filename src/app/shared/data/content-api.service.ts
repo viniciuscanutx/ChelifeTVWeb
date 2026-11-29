@@ -19,6 +19,10 @@ import type {
   ChannelCategoryGroup,
   CreditsResponse,
   PersonResponse,
+  MovieDetailsResponse,
+  FeaturedResponse,
+  SeriesDetailsResponse,
+  SeasonDetailsResponse,
 } from './content-api.types';
 
 @Injectable({ providedIn: 'root' })
@@ -235,6 +239,11 @@ export class ContentApiService {
 
   }
 
+  getFeatured(limit = 8): Observable<FeaturedResponse[]> {
+    const params = new HttpParams().set('limit', limit);
+    return this.http.get<FeaturedResponse[]>(`${this.base}/featured`, { params });
+  }
+
   getHome(): Observable<HomeResponse> {
     return this.http.get<HomeResponse>(`${this.base}/home`);
   }
@@ -300,6 +309,18 @@ export class ContentApiService {
   getCredits(contentType: 'movie' | 'series', contentId: string): Observable<CreditsResponse> {
     const segment = contentType === 'series' ? 'series' : 'movies';
     return this.http.get<CreditsResponse>(`${this.base}/${segment}/${contentId}/credits`);
+  }
+
+  getMovieDetails(movieId: string): Observable<MovieDetailsResponse> {
+    return this.http.get<MovieDetailsResponse>(`${this.base}/movies/${movieId}/details`);
+  }
+
+  getSeriesDetails(seriesId: string): Observable<SeriesDetailsResponse> {
+    return this.http.get<SeriesDetailsResponse>(`${this.base}/series/${seriesId}/details`);
+  }
+
+  getSeasonDetails(seriesId: string, seasonNumber: number): Observable<SeasonDetailsResponse> {
+    return this.http.get<SeasonDetailsResponse>(`${this.base}/series/${seriesId}/seasons/${seasonNumber}/details`);
   }
 
   getPerson(personId: number): Observable<PersonResponse> {

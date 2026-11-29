@@ -20,6 +20,8 @@ import { AuthService } from '../../services/auth.service';
 import { ProfileAvatar } from '../profile-avatar/profile-avatar';
 
 const IMMERSIVE_ROUTE = /^\/((?=[?#]|$)|profile(?=[?#]|$)|(watch|assistir)\/)/;
+// Telas de título e de pessoa ficam sem a barra do topo, só com o voltar delas
+const HIDDEN_TOPBAR_ROUTE = /^\/(watch|assistir|person)\//;
 const SCROLL_THRESHOLD_PX = 24;
 
 @Component({
@@ -47,6 +49,8 @@ export class Navbar implements OnDestroy {
   readonly isImmersivePage = computed(() => IMMERSIVE_ROUTE.test(this.currentUrl()));
   readonly scrolled = signal(false);
   readonly isTransparent = computed(() => this.isImmersivePage() && !this.scrolled());
+  readonly isTopbarHidden = computed(() => HIDDEN_TOPBAR_ROUTE.test(this.currentUrl()));
+  readonly isFullscreen = signal(false);
 
   private readonly searchSubject = new Subject<string>();
   private readonly sub: Subscription;
@@ -54,6 +58,7 @@ export class Navbar implements OnDestroy {
   constructor() {
     // Remove o espaço reservado da navbar no layout para o fundo da página subir até o topo.
     effect(() => this.document.body.classList.toggle('nav-immersive', this.isImmersivePage()));
+    effect(() => this.document.body.classList.toggle('nav-topbar-hidden', this.isTopbarHidden()));
 
     this.currentUrl.set(this.router.url);
     this.router.events
@@ -94,6 +99,19 @@ export class Navbar implements OnDestroy {
         const series = (res.series || res.items?.series || []).map(seriesToMediaItem);
         this.searchResults.set([...movies, ...series]);
       });
+  }
+
+  @HostListener('document:fullscreenchange')
+  updateFullscreen(): void {
+    this.isFullscreen.set(!!this.document.fullscreenElement);
+  }
+
+  toggleFullscreen(): void {
+    const action = this.document.fullscreenElement
+      ? this.document.exitFullscreen()
+      : this.document.documentElement.requestFullscreen();
+    // Navegador pode recusar (iframe, permissão); só não quebra a navbar
+    action.catch(() => this.updateFullscreen());
   }
 
   @HostListener('window:scroll')
