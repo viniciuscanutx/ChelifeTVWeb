@@ -1,58 +1,43 @@
 <main class="search-page">
-  <h1 class="search-title">Busca</h1>
-
-  <label class="search-field-wrap">
-    <span class="visually-hidden">Buscar filmes e séries</span>
-    <i class="bi bi-search" aria-hidden="true"></i>
-    <input type="search" class="search-field" placeholder="Buscar filmes, séries..." [value]="queryTerm()"
-      (input)="onSearchInput($event)" autofocus />
-  </label>
-
-  @if (queryTerm()) {
-  <section class="search-section" aria-labelledby="results-heading">
-    <h2 class="search-section__title" id="results-heading">Resultados</h2>
+  <section #resultsSection class="search-section" aria-labelledby="results-heading">
+    @if (queryTerm()) {
+    <h1 class="search-section__title" id="results-heading">Resultados</h1>
     <p class="search-section__label">Para "{{ queryTerm() }}"</p>
-
-    @if (searching()) {
-    <app-loading-spinner label="Buscando títulos..." />
-    } @else if (searchResults().length === 0) {
-    <p class="search-empty">Nenhum resultado encontrado para "{{ queryTerm() }}".</p>
     } @else {
-    <ul class="poster-grid">
-      @for (item of searchResults(); track item.type + item.id) {
-      <li><app-discover-card [item]="item" /></li>
-      }
-    </ul>
+    <h1 class="search-section__title" id="results-heading">Descobrir</h1>
     }
-  </section>
-  } @else {
-  <section class="search-section" aria-labelledby="discover-heading">
-    <!-- Título à esquerda, filtros à direita -->
-    <div class="discover-header">
-    <h2 class="search-section__title" id="discover-heading">Descobrir</h2>
 
-    <div class="discover-filters">
-      <app-select label="Tipo" [options]="typeOptions" [value]="discoverType()" (valueChange)="setType($event)" />
-      <app-select label="Ordenar" [options]="sortOptions" [value]="discoverSort()" (valueChange)="setSort($event)" />
-      <app-select label="Gênero" [options]="genreOptions()" [value]="discoverGenre()" (valueChange)="setGenre($event)"
-        [disabled]="catalogLoading()" />
-    </div>
+    <!-- Filtros à esquerda, ordenação à direita -->
+    <div class="discover-toolbar">
+      <button type="button" class="filters-trigger" aria-haspopup="dialog" [attr.aria-expanded]="filtersOpen()"
+        (click)="filtersOpen.set(true)">
+        <i class="bi bi-sliders" aria-hidden="true"></i>
+        Filtros
+      </button>
+
+      <div class="discover-sort">
+        <span class="discover-sort__label" aria-hidden="true">Ordenar</span>
+        <app-select label="Ordenar" appearance="compact" [options]="sortOptions" [value]="sort()"
+          (valueChange)="setSort($event)" />
+      </div>
     </div>
 
-    @if (catalogLoading()) {
-    <app-loading-spinner label="Carregando catálogo..." />
-    } @else if (discoverItems().length === 0) {
-    <p class="search-empty">Nenhum título encontrado com esses filtros.</p>
+    @if (loading()) {
+    <app-loading-spinner [label]="queryTerm() ? 'Buscando títulos...' : 'Carregando catálogo...'" />
+    } @else if (results().length === 0) {
+    <p class="search-empty">{{ emptyMessage() }}</p>
     } @else {
     <ul class="poster-grid">
       @for (item of visibleItems(); track item.type + item.id) {
       <li><app-discover-card [item]="item" /></li>
       }
     </ul>
-    @if (visibleItems().length < discoverItems().length) {
+    @if (hasMore()) {
     <div class="load-more-sentinel" #loadMoreSentinel aria-hidden="true"></div>
     }
     }
   </section>
-  }
+
+  <app-filters-sidebar [(open)]="filtersOpen" [filters]="filters()" (filtersChange)="setFilters($event)"
+    [categoryOptions]="categoryOptions()" [categoriesLoading]="loading()" [resultCount]="results().length" />
 </main>

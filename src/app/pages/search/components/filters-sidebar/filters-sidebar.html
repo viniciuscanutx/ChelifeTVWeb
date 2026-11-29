@@ -1,0 +1,93 @@
+<dialog #dialog class="filters-sidebar" aria-labelledby="filters-sidebar-title" (close)="onClosed()"
+  (click)="onDialogClick($event)">
+  <div class="filters-panel">
+    <header class="filters-header">
+      <h2 class="filters-header__title" id="filters-sidebar-title">Filtros</h2>
+      <button type="button" class="filters-close" aria-label="Fechar filtros" (click)="close()">
+        <i class="bi bi-x-lg" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="filters-body">
+      <details class="filter-section" open>
+        <summary class="filter-section__summary">Tipo <i class="bi bi-chevron-up" aria-hidden="true"></i></summary>
+        <fieldset class="segmented">
+          <legend class="visually-hidden">Tipo</legend>
+          @for (option of typeOptions; track option.value) {
+          <label class="segmented__option">
+            <input type="radio" name="filters-type" [value]="option.value" [checked]="filters().type === option.value"
+              (change)="setType(option.value)" />
+            <span>{{ option.label }}</span>
+          </label>
+          }
+        </fieldset>
+      </details>
+
+      <details class="filter-section" open>
+        <summary class="filter-section__summary">Categorias <i class="bi bi-chevron-up" aria-hidden="true"></i></summary>
+        @if (categoriesLoading()) {
+        <p class="filter-section__hint">Carregando categorias...</p>
+        } @else if (categoryOptions().length === 0) {
+        <p class="filter-section__hint">Nenhuma categoria disponível.</p>
+        } @else {
+        <fieldset class="check-grid">
+          <legend class="visually-hidden">Categorias</legend>
+          @for (option of categoryOptions(); track option.value) {
+          <label class="check-option">
+            <input type="checkbox" [checked]="isChecked('categories', option.value)"
+              (change)="toggle('categories', option.value, $event)" />
+            <span>{{ option.label }}</span>
+          </label>
+          }
+        </fieldset>
+        }
+      </details>
+
+      <details class="filter-section" open>
+        <summary class="filter-section__summary">Classificação <i class="bi bi-chevron-up" aria-hidden="true"></i></summary>
+        <fieldset class="check-grid">
+          <legend class="visually-hidden">Classificação indicativa</legend>
+          @for (option of parentalRatingOptions; track option.value) {
+          <label class="check-option">
+            <input type="checkbox" [checked]="isChecked('parentalRatings', option.value)"
+              (change)="toggle('parentalRatings', option.value, $event)" />
+            <span>{{ option.label }}</span>
+          </label>
+          }
+        </fieldset>
+      </details>
+
+      <details class="filter-section" open>
+        <summary class="filter-section__summary">Ano e nota <i class="bi bi-chevron-up" aria-hidden="true"></i></summary>
+        <p class="filter-field__caption" aria-hidden="true">Ano de lançamento</p>
+        <app-select class="filter-select" appearance="compact" label="Ano de lançamento" [options]="yearOptions"
+          [value]="filters().year" (valueChange)="setRange('year', $event)" />
+        <p class="filter-field__caption" aria-hidden="true">Nota IMDB</p>
+        <app-select class="filter-select" appearance="compact" label="Nota IMDB" [options]="imdbOptions"
+          [value]="filters().imdb" (valueChange)="setRange('imdb', $event)" />
+      </details>
+
+      <!-- Em "Tudo" cada filtro vale só para o seu tipo -->
+      <details class="filter-section" open>
+        <summary class="filter-section__summary">Específicos por tipo <i class="bi bi-chevron-up" aria-hidden="true"></i></summary>
+        @if (filters().type !== 'movie') {
+        <p class="filter-field__caption" aria-hidden="true">Séries · Temporadas</p>
+        <app-select class="filter-select" appearance="compact" label="Temporadas das séries" [options]="seasonOptions"
+          [value]="filters().seasons" (valueChange)="setRange('seasons', $event)" />
+        }
+        @if (filters().type !== 'series') {
+        <p class="filter-field__caption" aria-hidden="true">Filmes · Duração</p>
+        <app-select class="filter-select" appearance="compact" label="Duração dos filmes" [options]="durationOptions"
+          [value]="filters().duration" (valueChange)="setRange('duration', $event)" />
+        }
+      </details>
+    </div>
+
+    <footer class="filters-footer">
+      <button type="button" class="filters-clear" (click)="clear()">Limpar filtros</button>
+      <button type="button" class="filters-apply" (click)="close()">
+        Ver resultados <span class="filters-apply__count">({{ resultCount() }})</span>
+      </button>
+    </footer>
+  </div>
+</dialog>

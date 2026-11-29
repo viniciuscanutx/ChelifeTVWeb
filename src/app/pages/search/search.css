@@ -1,88 +1,83 @@
+/* Mesma margem lateral da Início */
 .search-page {
   min-height: 100vh;
-  padding: 24px 20px 60px;
+  padding: 40px 44px 80px;
   background-color: var(--color-bg);
   color: #ffffff;
 }
 
-.search-title {
-  margin: 0 0 20px;
-  font-size: 46px;
-  font-weight: 800;
-  letter-spacing: -0.5px;
-}
-
-.search-field-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-  margin: 0 0 40px;
-}
-
-.search-field-wrap > i {
-  position: absolute;
-  left: 20px;
-  color: rgba(255, 255, 255, 0.5);
-  font-size: 18px;
-  pointer-events: none;
-}
-
-.search-field {
-  width: 100%;
-  height: 64px;
-  padding: 0 20px 0 52px;
-  border: 1.5px solid color-mix(in srgb, var(--color-accent) 35%, rgba(255, 255, 255, 0.12));
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--color-accent) 6%, #12121a);
-  color: #ffffff;
-  font-size: 19px;
-  outline: none;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
-}
-
-.search-field::placeholder {
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.search-field:focus {
-  border-color: var(--color-accent);
-  background: color-mix(in srgb, var(--color-accent) 10%, #12121a);
+/* Volta ao início da grade sem ficar sob a navbar fixa */
+.search-section {
+  scroll-margin-top: 80px;
 }
 
 .search-section__title {
-  margin: 0 0 18px;
-  font-size: 46px;
+  margin: 0;
+  font-family: 'Bebas Neue', 'Segoe UI', sans-serif;
+  font-size: 64px;
   font-weight: 400;
+  line-height: 1;
+  letter-spacing: 4px;
+  text-align: center;
 }
 
 .search-section__label {
-  margin: 0 0 14px;
+  margin: 8px 0 0;
   color: rgba(255, 255, 255, 0.6);
   font-size: 18px;
+  text-align: center;
 }
 
-.discover-header {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  margin-bottom: 24px;
-}
-
-.discover-header .search-section__title {
-  margin: 0;
-}
-
-.discover-filters {
+.discover-toolbar {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 28px 0 32px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.filters-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.filters-trigger:hover {
+  border-color: var(--color-accent);
+}
+
+.filters-trigger:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.discover-sort {
+  display: flex;
+  align-items: center;
   gap: 10px;
+}
+
+.discover-sort__label {
+  color: var(--color-text-muted);
+  font-size: 14px;
 }
 
 .poster-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 28px 14px;
+  gap: 36px 20px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -93,7 +88,7 @@
 }
 
 .search-empty {
-  padding: 48px 0;
+  padding: 64px 0;
   margin: 0;
   color: rgba(255, 255, 255, 0.6);
   text-align: center;
@@ -101,25 +96,21 @@
 
 @media (max-width: 768px) {
   .search-page {
-    padding: 16px 16px 40px;
+    padding: 24px 16px 48px;
   }
 
-  .search-title,
   .search-section__title {
-    font-size: 32px;
+    font-size: 44px;
+    letter-spacing: 3px;
   }
 
-  .search-field {
-    height: 54px;
-    font-size: 16px;
-  }
-
-  .discover-filters {
-    justify-content: flex-start;
+  .discover-toolbar {
+    margin: 20px 0 24px;
+    padding-bottom: 16px;
   }
 
   .poster-grid {
     grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: 20px 10px;
+    gap: 24px 12px;
   }
 }
