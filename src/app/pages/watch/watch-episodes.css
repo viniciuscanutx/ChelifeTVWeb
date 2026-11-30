@@ -49,6 +49,8 @@
 
 .season-rail > li {
   flex: 0 0 165px;
+  /* Impede o nome da temporada de alargar o card */
+  min-width: 0;
 }
 
 .season-card {
@@ -85,10 +87,14 @@
 }
 
 .season-card__name {
+  display: -webkit-box;
   max-width: 100%;
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .season-card--active {
@@ -113,6 +119,10 @@
 
 .season-rail--compact > li {
   flex: 0 0 auto;
+}
+
+.season-rail--compact .season-card__name {
+  white-space: nowrap;
 }
 
 .season-rail--compact .season-card {
