@@ -1,44 +1,60 @@
-<main class="login-wrapper animate-page-enter">
-  <div class="login-content">
+<div class="login-page">
+  <div class="login-backdrop">
+    <app-poster-wall [posters]="posters()" />
+  </div>
 
-    <div class="brand-glow-icon">
-      <i class="bi bi-play-btn-fill"></i>
-    </div>
+  <section class="login-panel" aria-labelledby="login-title">
+    <h1 id="login-title" class="login-wordmark">Chelife<span class="login-wordmark__accent">TV</span></h1>
+    <p class="login-lead">Entre para continuar de onde parou.</p>
 
     <form class="login-form" [formGroup]="form" (ngSubmit)="onSubmit()" novalidate>
-      <div class="form-field">
-        <label for="email">E-mail</label>
-        <input id="email" type="email" formControlName="email" autocomplete="email"
-          [attr.aria-invalid]="email.invalid && email.touched" aria-describedby="email-error" />
-        @if (email.invalid && email.touched) {
-        <span id="email-error" class="field-error" aria-live="polite">
-          Informe um e-mail válido.
-        </span>
-        }
-      </div>
+      <fieldset class="login-form__fields" [disabled]="isLoading()">
+        <legend class="visually-hidden">Dados de acesso</legend>
 
-      <div class="form-field">
-        <label for="password">Senha</label>
-        <input id="password" type="password" formControlName="password" autocomplete="current-password"
-          [attr.aria-invalid]="password.invalid && password.touched" aria-describedby="password-error" />
-        @if (password.invalid && password.touched) {
-        <span id="password-error" class="field-error" aria-live="polite">
-          Informe sua senha.
-        </span>
+        <div class="login-field" [class.has-error]="email.invalid && email.touched">
+          <input id="email" class="login-field__input" type="email" formControlName="email" autocomplete="email"
+            placeholder=" " spellcheck="false" [attr.aria-invalid]="email.invalid && email.touched"
+            [attr.aria-describedby]="email.invalid && email.touched ? 'email-error' : null" />
+          <label class="login-field__label" for="email">E-mail</label>
+        </div>
+        @if (email.invalid && email.touched) {
+        <p id="email-error" class="login-field__error">Informe um e-mail válido.</p>
         }
-      </div>
+
+        <div class="login-field" [class.has-error]="password.invalid && password.touched">
+          <input id="password" class="login-field__input login-field__input--with-action"
+            [type]="isPasswordVisible() ? 'text' : 'password'" formControlName="password"
+            autocomplete="current-password" placeholder=" " [attr.aria-invalid]="password.invalid && password.touched"
+            [attr.aria-describedby]="password.invalid && password.touched ? 'password-error' : (isCapsLockOn() ? 'caps-lock-hint' : null)"
+            (keydown)="onPasswordKey($event)" (keyup)="onPasswordKey($event)" (blur)="isCapsLockOn.set(false)" />
+          <label class="login-field__label" for="password">Senha</label>
+          <button type="button" class="login-field__action" aria-controls="password"
+            [attr.aria-pressed]="isPasswordVisible()"
+            [attr.aria-label]="isPasswordVisible() ? 'Ocultar senha' : 'Mostrar senha'"
+            (click)="togglePasswordVisibility()">
+            {{ isPasswordVisible() ? 'Ocultar' : 'Mostrar' }}
+          </button>
+        </div>
+        @if (password.invalid && password.touched) {
+        <p id="password-error" class="login-field__error">Informe sua senha.</p>
+        } @else if (isCapsLockOn()) {
+        <p id="caps-lock-hint" class="login-field__hint" aria-live="polite">
+          <i class="bi bi-capslock-fill" aria-hidden="true"></i> Caps Lock está ativado.
+        </p>
+        }
+      </fieldset>
 
       @if (errorMessage()) {
-      <p class="form-error" role="alert" aria-live="polite">{{ errorMessage() }}</p>
+      <p class="login-form__error" role="alert">{{ errorMessage() }}</p>
       }
 
-      <button type="submit" class="btn-login" [disabled]="form.invalid || isLoading()">
+      <button type="submit" class="login-submit" [attr.aria-busy]="isLoading()" [disabled]="isLoading()">
         @if (isLoading()) {
-        <i class="bi bi-hourglass-split"></i> Entrando...
+        <span class="login-submit__spinner" aria-hidden="true"></span> Entrando...
         } @else {
         Entrar
         }
       </button>
     </form>
-  </div>
-</main>
+  </section>
+</div>

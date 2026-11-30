@@ -1,0 +1,13 @@
+@if (rows().length > 0) {
+<div class="poster-wall__grid">
+  @for (row of rows(); track $index; let rowIndex = $index) {
+  <div class="poster-wall__row" [class.is-reverse]="rowIndex % 2 === 1">
+    @for (url of row; track $index) {
+    <img class="poster-wall__poster" [src]="url" alt="" decoding="async" draggable="false"
+      (load)="onPosterSettled()" (error)="onPosterSettled()" />
+    }
+  </div>
+  }
+</div>
+}
+<div class="poster-wall__shade"></div>

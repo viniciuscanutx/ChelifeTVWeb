@@ -1,0 +1,92 @@
+:host {
+  --poster-width: 148px;
+  --poster-gap: 14px;
+  --drift: 240px;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+
+.poster-wall__grid {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--poster-gap);
+  transform: translate(-50%, -50%) rotate(-10deg) scale(1.25);
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+
+:host(.is-ready) .poster-wall__grid {
+  opacity: 0.55;
+}
+
+.poster-wall__row {
+  display: flex;
+  gap: var(--poster-gap);
+  width: max-content;
+  animation: posterDrift 45s linear infinite alternate;
+}
+
+.poster-wall__row.is-reverse {
+  animation-direction: alternate-reverse;
+}
+
+.poster-wall__poster {
+  flex: none;
+  width: var(--poster-width);
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+/* Desktop: funde a parede no preto à esquerda, onde fica o formulário */
+.poster-wall__shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--color-bg) 0%, var(--color-bg) 30%, rgba(11, 11, 15, 0.75) 48%, transparent 75%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, transparent 22%, transparent 78%, var(--color-bg) 100%);
+}
+
+@keyframes posterDrift {
+  from {
+    transform: translateX(calc(var(--drift) / -2));
+  }
+
+  to {
+    transform: translateX(calc(var(--drift) / 2));
+  }
+}
+
+/* Mobile: igual ao app, parede no topo sumindo no preto para baixo */
+@media (max-width: 899px) {
+  :host {
+    --poster-width: 92px;
+    --poster-gap: 10px;
+    --drift: 160px;
+  }
+
+  .poster-wall__shade {
+    background: linear-gradient(180deg,
+        rgba(0, 0, 0, 0.6) 0%,
+        transparent 25%,
+        rgba(11, 11, 15, 0.7) 65%,
+        var(--color-bg) 100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster-wall__row {
+    animation: none;
+  }
+
+  .poster-wall__grid {
+    transition: none;
+  }
+}
