@@ -61,16 +61,15 @@ export const routes: Routes = [
     canActivate: [authGuard, permissionGuard],
     data: { permission: 'series.view' },
   },
+  // Tela de Busca oculta: os dois endereços voltam para o Início
   {
     path: 'search',
-    loadComponent: () => import('./pages/search/search').then((m) => m.SearchPage),
-    title: 'CHELIFTV - Busca',
-    canActivate: [authGuard, permissionGuard],
-    data: { permission: 'search' },
+    redirectTo: '',
+    pathMatch: 'full',
   },
   {
     path: 'busca',
-    redirectTo: 'search',
+    redirectTo: '',
     pathMatch: 'full',
   },
   {
