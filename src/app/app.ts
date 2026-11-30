@@ -15,7 +15,7 @@ import { registerAndroidBackButton } from './shared/native/android-back-button';
   styleUrl: './app.css',
 })
 export class App {
-  protected readonly title = signal('Xel If Tv');
+  protected readonly title = signal('CHELIFETV');
 
   constructor() {
     registerAndroidBackButton();

@@ -6,46 +6,46 @@ export const routes: Routes = [
   {
     path: 'profile/favorites/movies',
     loadComponent: () => import('./pages/profile/favorites-page/favorites-page').then(m => m.FavoritesPage),
-    title: 'CHELIFTV - Filmes favoritos',
+    title: 'CHELIFETV - Filmes favoritos',
     canActivate: [authGuard],
     data: { contentType: 'movie' },
   },
   {
     path: 'profile/favorites/series',
     loadComponent: () => import('./pages/profile/favorites-page/favorites-page').then(m => m.FavoritesPage),
-    title: 'CHELIFTV - Séries favoritas',
+    title: 'CHELIFETV - Séries favoritas',
     canActivate: [authGuard],
     data: { contentType: 'series' },
   },
   {
     path: 'profile',
     loadComponent: () => import('./pages/profile/profile').then(m => m.Profile),
-    title: 'CHELIFTV - Meu perfil',
+    title: 'CHELIFETV - Meu perfil',
     canActivate: [authGuard],
   },
   {
     path: 'login',
     loadComponent: () => import('./pages/login/login').then((m) => m.Login),
-    title: 'CHELIFTV - Entrar',
+    title: 'CHELIFETV - Entrar',
   },
   {
     path: 'acesso-negado',
     loadComponent: () =>
       import('./pages/access-denied/access-denied').then((m) => m.AccessDenied),
-    title: 'CHELIFTV - Acesso negado',
+    title: 'CHELIFETV - Acesso negado',
     canActivate: [authGuard],
   },
   {
     path: '',
     loadComponent: () => import('./pages/home/home').then((m) => m.Home),
-    title: 'CHELIFTV - Início',
+    title: 'CHELIFETV - Início',
     canActivate: [authGuard, permissionGuard],
     data: { permission: 'home.view' },
   },
   {
     path: 'movies',
     loadComponent: () => import('./pages/movies/movies').then((m) => m.Movies),
-    title: 'CHELIFTV - Filmes',
+    title: 'CHELIFETV - Filmes',
     canActivate: [authGuard, permissionGuard],
     data: { permission: 'movies.view' },
   },
@@ -57,7 +57,7 @@ export const routes: Routes = [
   {
     path: 'series',
     loadComponent: () => import('./pages/series/series').then((m) => m.SeriesPage),
-    title: 'CHELIFTV - Séries',
+    title: 'CHELIFETV - Séries',
     canActivate: [authGuard, permissionGuard],
     data: { permission: 'series.view' },
   },
@@ -75,7 +75,7 @@ export const routes: Routes = [
   {
     path: 'channels',
     loadComponent: () => import('./pages/channels/channels').then((m) => m.ChannelsPage),
-    title: 'CHELIFTV - Canais ao Vivo',
+    title: 'CHELIFETV - Canais ao Vivo',
     canActivate: [authGuard, permissionGuard],
     data: { permission: 'channels.view' },
   },
@@ -87,7 +87,7 @@ export const routes: Routes = [
   {
     path: 'watch/:type/:id',
     loadComponent: () => import('./pages/watch/watch').then((m) => m.Watch),
-    title: 'CHELIFTV - Assistir',
+    title: 'CHELIFETV - Assistir',
     canActivate: [authGuard, permissionGuard],
     data: { permission: 'watch' },
   },
@@ -99,14 +99,14 @@ export const routes: Routes = [
   {
     path: 'person/:id',
     loadComponent: () => import('./pages/person/person').then((m) => m.PersonPage),
-    title: 'CHELIFTV - Elenco',
+    title: 'CHELIFETV - Elenco',
     canActivate: [authGuard, permissionGuard],
     data: { permission: 'watch' },
   },
   {
     path: 'about',
     loadComponent: () => import('./pages/about/about').then((m) => m.About),
-    title: 'CHELIFTV - Sobre',
+    title: 'CHELIFETV - Sobre',
     canActivate: [authGuard],
   },
   {
