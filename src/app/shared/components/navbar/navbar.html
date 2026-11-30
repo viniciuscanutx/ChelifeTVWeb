@@ -28,11 +28,61 @@
     </nav>
 
     <div class="nav-controls">
-      <button type="button" class="nav-icon-btn" (click)="toggleFullscreen()"
-        [attr.aria-label]="isFullscreen() ? 'Sair da tela cheia' : 'Tela cheia'"
-        [title]="isFullscreen() ? 'Sair da tela cheia' : 'Tela cheia'">
-        <i class="bi" [class.bi-fullscreen]="!isFullscreen()" [class.bi-fullscreen-exit]="isFullscreen()"
-          aria-hidden="true"></i>
+      @if (authService.hasPermission('search')) {
+      <!-- Busca rápida: digita o nome e escolhe no dropdown (combobox com setas, Enter e Esc) -->
+      <!-- Fechada é só a lupa; abre no hover, no foco ou no clique e fica aberta com texto, foco ou resultados -->
+      <div class="nav-search" role="search" #desktopSearch [class.is-open]="isDesktopSearchOpen()"
+        (mouseenter)="onSearchMouseEnter()" (mouseleave)="onSearchMouseLeave()">
+        <div class="nav-search__field" (pointerdown)="clearHoverFocus()">
+          <button type="button" class="nav-search__toggle" aria-label="Buscar" title="Buscar"
+            (click)="focusSearchInput()">
+            <i class="bi bi-search" aria-hidden="true"></i>
+          </button>
+          <input #desktopSearchInput type="search" class="nav-search__input" placeholder="Buscar filmes e séries"
+            aria-label="Buscar filmes e séries" autocomplete="off"
+            role="combobox" aria-autocomplete="list" aria-controls="nav-search-results"
+            [attr.aria-expanded]="dropdownOpen()"
+            [attr.aria-activedescendant]="activeResult() >= 0 ? 'nav-search-option-' + activeResult() : null"
+            [value]="searchQuery()" (input)="onSearchInput($event)" (keydown)="onSearchKeydown($event)"
+            (focus)="reopenDropdown()" (blur)="clearHoverFocus()" />
+        </div>
+
+        @if (dropdownOpen()) {
+        <div class="nav-search__dropdown">
+          @if (isSearching()) {
+          <p class="nav-search__state" role="status">Buscando...</p>
+          } @else if (searchResults().length === 0) {
+          <p class="nav-search__state" role="status">Nenhum resultado para "{{ searchQuery() }}"</p>
+          }
+          <ul class="nav-search__list" id="nav-search-results" role="listbox" aria-label="Resultados da busca"
+            [hidden]="isSearching() || searchResults().length === 0">
+            @for (item of searchResults(); track item.type + item.id; let idx = $index) {
+            <li role="option" [id]="'nav-search-option-' + idx" [attr.aria-selected]="idx === activeResult()">
+              <a class="nav-search__result" [class.is-active]="idx === activeResult()"
+                [routerLink]="['/watch', item.type, item.id]" tabindex="-1" (click)="onResultClick()"
+                (mouseenter)="activeResult.set(idx)">
+                <img class="nav-search__thumb" [src]="item.poster" alt="" loading="lazy" />
+                <span class="nav-search__info">
+                  <span class="nav-search__title">{{ item.title }}</span>
+                  <span class="nav-search__meta">
+                    {{ item.type === 'movie' ? 'Filme' : 'Série' }}@if (item.year) { · {{ item.year }} }
+                    @if (item.rating) {
+                    · <i class="bi bi-star-fill" aria-hidden="true"></i> {{ item.rating.toFixed(1) }}
+                    }
+                  </span>
+                </span>
+              </a>
+            </li>
+            }
+          </ul>
+        </div>
+        }
+      </div>
+      }
+
+      <button type="button" class="nav-friends-btn" aria-haspopup="dialog" aria-label="Amigos" title="Amigos"
+        (click)="openFriends()">
+        <i class="bi bi-people-fill" aria-hidden="true"></i>
       </button>
 
       <div class="account-menu-wrapper">
@@ -53,9 +103,9 @@
 
         @if (accountMenuOpen()) {
         <div class="account-menu-dropdown">
-          <a class="account-profile-link" routerLink="/profile">Meu perfil</a>
+          <a class="account-profile-link" routerLink="/profile"><i class="bi bi-person" aria-hidden="true"></i> Meu perfil</a>
           <button type="button" class="account-menu-logout" (click)="logout()">
-            <i class="bi bi-box-arrow-right"></i> Sair
+            <i class="bi bi-box-arrow-right" aria-hidden="true"></i> Sair
           </button>
         </div>
         }
