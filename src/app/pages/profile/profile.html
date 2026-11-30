@@ -1,22 +1,43 @@
 <ng-template #headerSkeleton>
-  <header class="profile-header" aria-hidden="true">
-    <div class="profile-header__content">
-      <span class="skeleton-block profile-skeleton__avatar"></span>
-      <div class="profile-identity">
-        <span class="skeleton-block profile-skeleton__name"></span>
-        <span class="skeleton-block profile-skeleton__line"></span>
+  <div aria-hidden="true">
+    <header class="profile-header">
+      <div class="profile-header__content">
+        <span class="skeleton-block profile-skeleton__avatar"></span>
+        <div class="profile-identity">
+          <span class="skeleton-block profile-skeleton__name"></span>
+          <span class="skeleton-block profile-skeleton__line"></span>
+        </div>
+        <div class="header-actions">
+          <span class="skeleton-block profile-skeleton__action"></span>
+          <span class="skeleton-block profile-skeleton__action profile-skeleton__action--short"></span>
+        </div>
       </div>
+    </header>
+    <div class="profile-tabs">
+      <span class="skeleton-block profile-skeleton__tab"></span>
+      <span class="skeleton-block profile-skeleton__tab profile-skeleton__tab--wide"></span>
     </div>
-  </header>
+  </div>
 </ng-template>
 <ng-template #sectionsSkeleton>
   @if (activeTab() === 'profile') {
-    @for (section of [1, 2]; track section) {
-      <div class="skeleton-section" aria-hidden="true">
-        <span class="skeleton-block skeleton-heading"></span>
-        <div class="collection-grid preview-grid">
-          @for (card of [1, 2, 3, 4, 5]; track card) {
-            <span class="skeleton-block skeleton-poster"></span>
+    @for (section of skeletonSections; track section.id) {
+      <div class="collection-section" aria-hidden="true">
+        <div class="collection-heading">
+          <span class="skeleton-block profile-skeleton__heading"></span>
+          @if (section.hasViewAll) {
+            <span class="skeleton-block profile-skeleton__view-all"></span>
+          }
+        </div>
+        <div class="collection-grid preview-grid profile-skeleton__rail">
+          @for (card of skeletonCards; track card) {
+            <div class="collection-card">
+              <span class="skeleton-block skeleton-poster"></span>
+              @if (section.hasCaption) {
+                <span class="skeleton-block profile-skeleton__caption"></span>
+                <span class="skeleton-block profile-skeleton__caption profile-skeleton__caption--short"></span>
+              }
+            </div>
           }
         </div>
       </div>

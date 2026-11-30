@@ -1,0 +1,48 @@
+<div role="status" aria-label="Carregando início">
+  <div class="hero-skeleton" aria-hidden="true">
+    <span class="skeleton-block hero-skeleton__backdrop"></span>
+    <span class="hero-skeleton__shade"></span>
+
+    <div class="hero-skeleton__content">
+      <span class="skeleton-block hero-skeleton__title"></span>
+      <span class="skeleton-block hero-skeleton__meta"></span>
+      <div class="hero-skeleton__facts">
+        <span class="skeleton-block hero-skeleton__badge"></span>
+        <span class="skeleton-block hero-skeleton__fact"></span>
+        <span class="skeleton-block hero-skeleton__fact hero-skeleton__fact--short"></span>
+      </div>
+      <div class="hero-skeleton__overview">
+        <span class="skeleton-block hero-skeleton__line"></span>
+        <span class="skeleton-block hero-skeleton__line"></span>
+        <span class="skeleton-block hero-skeleton__line"></span>
+      </div>
+      <span class="skeleton-block hero-skeleton__button"></span>
+    </div>
+
+    <div class="hero-skeleton__dots">
+      @for (dot of dots; track dot) {
+      <span class="skeleton-block hero-skeleton__dot" [class.is-active]="dot === 0"></span>
+      }
+    </div>
+  </div>
+
+  <div class="rails-skeleton" aria-hidden="true">
+    @for (rail of rails; track rail) {
+    <div class="rail-skeleton">
+      <div class="rail-skeleton__header">
+        <span class="skeleton-block rail-skeleton__title"></span>
+        <span class="skeleton-block rail-skeleton__arrow"></span>
+      </div>
+      <div class="rail-skeleton__track">
+        @for (poster of posters; track poster) {
+        <div class="rail-skeleton__item">
+          <span class="skeleton-block skeleton-poster rail-skeleton__poster"></span>
+          <span class="skeleton-block rail-skeleton__name"></span>
+          <span class="skeleton-block rail-skeleton__year"></span>
+        </div>
+        }
+      </div>
+    </div>
+    }
+  </div>
+</div>

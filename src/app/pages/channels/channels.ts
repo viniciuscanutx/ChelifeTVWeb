@@ -3,12 +3,13 @@ import { catchError, of } from 'rxjs';
 import { ContentApiService } from '../../shared/data/content-api.service';
 import type { ChannelCategoryGroup, ChannelResponse, VideoSource } from '../../shared/data/content-api.types';
 import { VideoPlayerModal } from '../../shared/components/video-player-modal/video-player-modal';
-import { LoadingSpinner } from '../../shared/components/loading-spinner/loading-spinner';
 import { ChannelFavoritesService } from '../../shared/services/channel-favorites.service';
 import { capitalizeFirstLetter } from '../../utils/utils';
 
 const ALL_GROUP = 'todos';
 const FAVORITES_GROUP = 'favoritos';
+const SKELETON_GROUP_COUNT = 10;
+const SKELETON_CARD_COUNT = 24;
 
 interface ChannelGroupEntry {
   value: string;
@@ -22,7 +23,7 @@ function normalize(text: string | undefined): string {
 
 @Component({
   selector: 'app-channels',
-  imports: [VideoPlayerModal, LoadingSpinner],
+  imports: [VideoPlayerModal],
   templateUrl: './channels.html',
   styleUrl: './channels.css',
 })
@@ -30,6 +31,8 @@ export class ChannelsPage implements OnInit {
   readonly capitalizeFirstLetter = capitalizeFirstLetter;
   readonly allGroup = ALL_GROUP;
   readonly favoritesGroup = FAVORITES_GROUP;
+  protected readonly skeletonGroups = Array.from({ length: SKELETON_GROUP_COUNT }, (_, index) => index);
+  protected readonly skeletonCards = Array.from({ length: SKELETON_CARD_COUNT }, (_, index) => index);
 
   private readonly api = inject(ContentApiService);
   readonly favorites = inject(ChannelFavoritesService);

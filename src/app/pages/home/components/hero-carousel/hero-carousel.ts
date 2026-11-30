@@ -1,24 +1,20 @@
-import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Observable, catchError, map, of } from 'rxjs';
 import { MediaItem } from '../../../../shared/components/media-card/media-card';
+import { FavoriteButton } from '../../../../shared/components/favorite-button/favorite-button';
 import { ContentApiService } from '../../../../shared/data/content-api.service';
 import { tmdbImage } from '../../../../shared/data/tmdb-image';
-import { capitalizeFirstLetter } from '../../../../utils/utils';
 
 const AUTOPLAY_INTERVAL_MS = 8000;
 
 export interface HeroSlide {
   item: MediaItem;
-  durationLabel: string | null;
-  parentalRating: string | null;
-  language: string | null;
 }
 
-// Carrossel de destaques: troca sozinho, pausa com mouse/foco e carrega o status do slide visível
+// Carrossel de destaques: troca sozinho e pausa com mouse/foco
 @Component({
   selector: 'app-hero-carousel',
-  imports: [RouterLink],
+  imports: [RouterLink, FavoriteButton],
   templateUrl: './hero-carousel.html',
   styleUrl: './hero-carousel.css',
 })
@@ -29,8 +25,6 @@ export class HeroCarousel {
   protected readonly tmdbImage = tmdbImage;
   readonly activeIndex = signal(0);
   readonly paused = signal(false);
-  // Status do TMDB por título ("LANÇADO", "ENCERRADA"); null = sem status
-  readonly statusById = signal<Record<string, string | null>>({});
   readonly logoFailed = signal<Record<string, boolean>>({});
 
   readonly activeSlide = computed(() => this.slides()[this.activeIndex()] ?? null);
@@ -39,11 +33,6 @@ export class HeroCarousel {
     const destroyRef = inject(DestroyRef);
     const timer = setInterval(() => this.advance(), AUTOPLAY_INTERVAL_MS);
     destroyRef.onDestroy(() => clearInterval(timer));
-
-    effect(() => {
-      const slide = this.activeSlide();
-      if (slide) this.loadStatus(slide.item);
-    });
   }
 
   goTo(index: number): void {
@@ -55,14 +44,6 @@ export class HeroCarousel {
     const total = this.slides().length;
     const distance = Math.abs(index - this.activeIndex());
     return distance <= 1 || distance === total - 1;
-  }
-
-  metaLine(slide: HeroSlide): string {
-    const { item } = slide;
-    const genre = item.genres[0] ? capitalizeFirstLetter(item.genres[0]) : null;
-    return [item.type === 'movie' ? 'Filme' : 'Série', genre, slide.durationLabel, item.year || null]
-      .filter(Boolean)
-      .join(' • ');
   }
 
   logoUrl(item: MediaItem): string | null {
@@ -79,18 +60,5 @@ export class HeroCarousel {
     const total = this.slides().length;
     if (this.paused() || total < 2 || document.hidden) return;
     this.activeIndex.update((index) => (index + 1) % total);
-  }
-
-  private loadStatus(item: MediaItem): void {
-    if (item.id in this.statusById()) return;
-    this.statusById.update((statuses) => ({ ...statuses, [item.id]: null }));
-    const details$: Observable<{ status?: string | null }> =
-      item.type === 'movie' ? this.api.getMovieDetails(item.id) : this.api.getSeriesDetails(item.id);
-    details$
-      .pipe(
-        map((details) => details?.status?.toUpperCase() ?? null),
-        catchError(() => of(null)),
-      )
-      .subscribe((status) => this.statusById.update((statuses) => ({ ...statuses, [item.id]: status })));
   }
 }

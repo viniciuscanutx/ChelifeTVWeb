@@ -24,37 +24,37 @@
     <h2 class="hero-carousel__title">{{ slide.item.title }}</h2>
     }
 
-    <p class="hero-carousel__meta">{{ metaLine(slide) }}</p>
-
-    <div class="hero-carousel__facts">
-      @if (slide.parentalRating || statusById()[slide.item.id]) {
-      <span class="hero-carousel__badge">
-        @if (slide.parentalRating) {
-        <span>{{ slide.parentalRating }}</span>
-        }
-        @if (slide.parentalRating && statusById()[slide.item.id]) {
-        <span class="hero-carousel__badge-divider" aria-hidden="true"></span>
-        }
-        @if (statusById()[slide.item.id]; as status) {
-        <span>{{ status }}</span>
-        }
-      </span>
-      }
+    <ul class="hero-carousel__meta">
       @if (slide.item.rating > 0) {
-      <span class="hero-carousel__imdb" [attr.aria-label]="'Nota IMDb ' + slide.item.rating.toFixed(1)">
+      <li class="hero-carousel__rating" [attr.aria-label]="'Nota IMDb ' + slide.item.rating.toFixed(1)">
         <span class="hero-carousel__imdb-logo" aria-hidden="true">IMDb</span> {{ slide.item.rating.toFixed(1) }}
-      </span>
+      </li>
       }
-      @if (slide.language) {
-      <span class="hero-carousel__language" [attr.aria-label]="'Idioma original ' + slide.language">{{ slide.language }}</span>
+      @if (slide.item.year) {
+      <li><i class="bi bi-calendar3" aria-hidden="true"></i> {{ slide.item.year }}</li>
       }
-    </div>
+      <li>
+        <i class="bi" [class.bi-film]="slide.item.type === 'movie'" [class.bi-tv]="slide.item.type !== 'movie'"
+          aria-hidden="true"></i>
+        {{ slide.item.type === 'movie' ? 'Filmes' : 'Séries' }}
+      </li>
+    </ul>
 
     @if (slide.item.overview) {
     <p class="hero-carousel__overview">{{ slide.item.overview }}</p>
     }
 
-    <a class="hero-carousel__details" [routerLink]="['/watch', slide.item.type, slide.item.id]">Ver detalhes</a>
+    <div class="hero-carousel__actions">
+      <a class="hero-carousel__play" [routerLink]="['/watch', slide.item.type, slide.item.id]"
+        [queryParams]="{ autoplay: 'true' }">
+        <i class="bi bi-play-fill" aria-hidden="true"></i> Assistir
+      </a>
+      <app-favorite-button [movieId]="slide.item.id" [contentType]="slide.item.type === 'series' ? 'series' : 'movie'" />
+      <a class="hero-carousel__round" [routerLink]="['/watch', slide.item.type, slide.item.id]"
+        [attr.aria-label]="'Ver detalhes de ' + slide.item.title" title="Ver detalhes">
+        <i class="bi bi-info-lg" aria-hidden="true"></i>
+      </a>
+    </div>
   </div>
   }
   }

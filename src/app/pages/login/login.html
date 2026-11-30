@@ -1,6 +1,7 @@
+@if (posters(); as posterUrls) {
 <div class="login-page">
   <div class="login-backdrop">
-    <app-poster-wall [posters]="posters()" />
+    <app-poster-wall [posters]="posterUrls" />
   </div>
 
   <section class="login-panel" aria-labelledby="login-title">
@@ -58,3 +59,6 @@
     </form>
   </section>
 </div>
+} @else {
+<div class="login-page" aria-busy="true"></div>
+}

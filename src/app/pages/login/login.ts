@@ -2,10 +2,11 @@ import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { catchError, map, of } from 'rxjs';
+import { catchError, from, map, of, switchMap } from 'rxjs';
 import { AuthService } from '../../shared/services/auth.service';
 import { ContentApiService } from '../../shared/data/content-api.service';
 import { tmdbImage } from '../../shared/data/tmdb-image';
+import { preloadImage } from '../../utils/preload-image';
 import { PosterWall } from './poster-wall/poster-wall';
 
 const POSTER_COUNT = 18;
@@ -28,7 +29,7 @@ export class Login {
   readonly isPasswordVisible = signal(false);
   readonly isCapsLockOn = signal(false);
 
-  // Pôsteres do fundo; falha deixa o fundo só preto
+  // Pôsteres do fundo já baixados; undefined enquanto carrega e falha deixa o fundo só preto
   readonly posters = toSignal(
     this.contentApi.getMovies(POSTER_COUNT).pipe(
       map((movies) =>
@@ -38,8 +39,8 @@ export class Login {
           .slice(0, POSTER_COUNT),
       ),
       catchError(() => of<string[]>([])),
+      switchMap((urls) => from(Promise.all(urls.map(preloadImage))).pipe(map(() => urls))),
     ),
-    { initialValue: [] },
   );
 
   readonly form = this.fb.nonNullable.group({

@@ -2,14 +2,34 @@
   display: block;
 }
 
+/* Mesmas medidas do media-carousel e do media-card */
 .poster-row {
   margin-top: 1.5rem;
   margin-bottom: 2.5rem;
   margin-left: -10px;
 }
 
-.poster-row .skeleton-heading {
-  margin: 0 2.5rem 0.75rem;
+.poster-row__header {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  height: 1.65rem;
+  padding: 0 2.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.poster-row__icon {
+  flex-shrink: 0;
+  width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 6px;
+}
+
+.poster-row__title {
+  width: 180px;
+  max-width: 60%;
+  height: 1.35rem;
+  border-radius: 6px;
 }
 
 .poster-row__track {
@@ -22,6 +42,7 @@
 .poster-row__item {
   flex: 0 0 auto;
   width: 260px;
+  border-radius: 8px;
 }
 
 @media (max-width: 768px) {
@@ -29,8 +50,24 @@
     margin-bottom: 1.75rem;
   }
 
-  .poster-row .skeleton-heading {
-    margin: 0 1.2rem 0.5rem;
+  .poster-row__header {
+    gap: 0.4rem;
+    height: 1.3rem;
+    padding: 0 1.2rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .poster-row__icon,
+  .poster-row__title {
+    height: 1.05rem;
+  }
+
+  .poster-row__icon {
+    width: 1.05rem;
+  }
+
+  .poster-row__title {
+    width: 130px;
   }
 
   .poster-row__track {
@@ -44,8 +81,8 @@
 }
 
 @media (max-width: 380px) {
-  .poster-row .skeleton-heading {
-    margin: 0 1rem 0.5rem;
+  .poster-row__header {
+    padding: 0 1rem;
   }
 
   .poster-row__track {

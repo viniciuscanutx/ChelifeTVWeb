@@ -1,6 +1,47 @@
 <main class="channels-page animate-page-enter">
   @if (loading()) {
-  <app-loading-spinner label="Carregando canais..." [fullPage]="true" />
+  <!-- Esqueleto com as mesmas classes de layout da tela pronta -->
+  <div class="channels-layout" role="status" aria-label="Carregando canais">
+    <aside class="channels-sidebar" aria-hidden="true">
+      <span class="skeleton-block channels-skeleton__search"></span>
+      <div class="group-list">
+        @for (group of skeletonGroups; track group) {
+        <span class="skeleton-block channels-skeleton__group"></span>
+        }
+      </div>
+    </aside>
+
+    <div class="channels-main" aria-hidden="true">
+      <div class="channels-header">
+        <div class="channels-heading">
+          <span class="skeleton-block channels-skeleton__icon"></span>
+          <div>
+            <span class="skeleton-block channels-skeleton__title"></span>
+            <span class="skeleton-block channels-skeleton__count"></span>
+          </div>
+        </div>
+        <div class="channels-actions">
+          <span class="skeleton-block channels-skeleton__search channels-search--wide"></span>
+          <span class="skeleton-block channels-skeleton__button"></span>
+        </div>
+      </div>
+
+      <div class="channels-grid">
+        @for (card of skeletonCards; track card) {
+        <div class="channels-skeleton__card">
+          <div class="channel-card__logo">
+            <span class="skeleton-block channels-skeleton__logo"></span>
+          </div>
+          <div class="channel-card__info">
+            <span class="skeleton-block channels-skeleton__name"></span>
+            <span class="skeleton-block channels-skeleton__category"></span>
+            <span class="skeleton-block channels-skeleton__live"></span>
+          </div>
+        </div>
+        }
+      </div>
+    </div>
+  </div>
   } @else if (error()) {
   <div class="channels-state" role="alert">
     <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>

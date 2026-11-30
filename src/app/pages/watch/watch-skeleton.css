@@ -1,0 +1,209 @@
+/* Esqueleto da tela de detalhes; medidas iguais às de watch.css, watch-episodes.css e credits-list */
+.watch-skeleton__backdrop {
+  border-radius: 0;
+}
+
+.watch-skeleton__logo {
+  width: min(48%, 420px);
+  height: 130px;
+  margin-bottom: 30px;
+}
+
+.watch-skeleton__meta {
+  width: 62px;
+  height: 18px;
+  border-radius: 6px;
+}
+
+.watch-skeleton__meta--wide {
+  width: 84px;
+}
+
+
+.watch-skeleton__synopsis {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 820px;
+  margin-bottom: 34px;
+}
+
+.watch-skeleton__line {
+  height: 18px;
+  border-radius: 6px;
+}
+
+.watch-skeleton__line:nth-child(2) {
+  width: 95%;
+}
+
+.watch-skeleton__line:nth-child(3) {
+  width: 62%;
+}
+
+.watch-skeleton__play {
+  flex-shrink: 0;
+  width: 534px;
+  height: 66px;
+  border-radius: 999px;
+}
+
+.watch-skeleton__more {
+  flex-shrink: 0;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+}
+
+.watch-skeleton__title {
+  width: 200px;
+  height: 30px;
+  margin-bottom: 18px;
+  border-radius: 8px;
+}
+
+.watch-skeleton__title--wide {
+  width: 260px;
+}
+
+.watch-skeleton__rail {
+  overflow: hidden;
+}
+
+.watch-skeleton__episode {
+  flex: 0 0 496px;
+  height: 300px;
+  border-radius: 10px;
+}
+
+/* Elenco: mesmo trilho do credits-list */
+.watch-skeleton__people {
+  display: flex;
+  gap: 24px;
+  margin: 0 calc(var(--hero-gutter) * -1);
+  padding: 4px var(--hero-gutter) 8px;
+}
+
+.watch-skeleton__person {
+  display: flex;
+  flex: 0 0 132px;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.watch-skeleton__photo {
+  width: 118px;
+  height: 118px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+}
+
+.watch-skeleton__name {
+  width: 96px;
+  height: 16px;
+  border-radius: 6px;
+}
+
+.watch-skeleton__name--short {
+  width: 64px;
+  height: 14px;
+  margin-top: 6px;
+}
+
+.watch-skeleton__detail {
+  width: 160px;
+  max-width: 100%;
+  height: 18px;
+  margin: 2px 0;
+  border-radius: 6px;
+}
+
+.watch-skeleton__detail--value {
+  width: 200px;
+}
+
+@media (max-width: 992px) {
+  .watch-skeleton__logo {
+    width: min(70%, 440px);
+    height: 100px;
+  }
+
+  .watch-skeleton__play {
+    flex: 1 1 200px;
+    width: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .watch-skeleton__episode {
+    flex-basis: min(86vw, 380px);
+    height: 240px;
+  }
+}
+
+@media (max-width: 576px) {
+  .watch-skeleton__logo {
+    width: min(78%, 280px);
+    height: 80px;
+    margin-bottom: 20px;
+  }
+
+  .watch-skeleton__meta,
+  .watch-skeleton__meta--wide {
+    height: 15px;
+  }
+
+  .watch-skeleton__synopsis {
+    margin-bottom: 22px;
+  }
+
+  .watch-skeleton__line {
+    height: 14px;
+  }
+
+  .watch-skeleton__play {
+    height: 52px;
+  }
+
+  .watch-skeleton__more {
+    width: 52px;
+    height: 52px;
+  }
+
+  .watch-skeleton__title {
+    width: 150px;
+    height: 22px;
+  }
+
+  .watch-skeleton__people {
+    gap: 16px;
+  }
+
+  .watch-skeleton__person {
+    flex-basis: 96px;
+  }
+
+  .watch-skeleton__photo {
+    width: 88px;
+    height: 88px;
+  }
+
+  .watch-skeleton__name {
+    width: 72px;
+    height: 13px;
+  }
+
+  .watch-skeleton__name--short {
+    width: 52px;
+  }
+
+  .watch-skeleton__detail {
+    width: 110px;
+    height: 14px;
+  }
+
+  .watch-skeleton__detail--value {
+    width: 150px;
+  }
+}

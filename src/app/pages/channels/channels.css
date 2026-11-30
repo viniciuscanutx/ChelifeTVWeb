@@ -375,6 +375,79 @@
   color: #f5c518;
 }
 
+/* ===== Esqueleto de carregamento ===== */
+.channels-skeleton__search {
+  height: 42px;
+  border-radius: 10px;
+}
+
+.channels-skeleton__group {
+  height: 46px;
+  border-radius: 10px;
+}
+
+.channels-skeleton__icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.channels-skeleton__title {
+  width: 140px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.channels-skeleton__count {
+  width: 120px;
+  height: 14px;
+  margin-top: 6px;
+  border-radius: 6px;
+}
+
+.channels-skeleton__button {
+  flex-shrink: 0;
+  width: 116px;
+  height: 44px;
+  border-radius: 10px;
+}
+
+/* Casca do card sem o degradê, para os blocos aparecerem */
+.channels-skeleton__card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.channels-skeleton__logo {
+  width: 62%;
+  height: 52px;
+  border-radius: 8px;
+}
+
+.channels-skeleton__name {
+  width: 72%;
+  height: 17px;
+  margin: 2px 0 4px;
+  border-radius: 6px;
+}
+
+.channels-skeleton__category {
+  width: 46%;
+  height: 13px;
+  border-radius: 6px;
+}
+
+.channels-skeleton__live {
+  width: 100%;
+  height: 10px;
+  margin-top: 9px;
+  border-radius: 6px;
+}
+
 /* ===== Estados ===== */
 .channels-state {
   display: flex;
@@ -472,5 +545,12 @@
 
   .channel-card__logo {
     height: 96px;
+  }
+
+  .channels-skeleton__group {
+    flex: 0 0 auto;
+    width: 96px;
+    height: 36px;
+    border-radius: 999px;
   }
 }

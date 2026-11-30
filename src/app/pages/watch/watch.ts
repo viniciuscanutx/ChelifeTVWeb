@@ -1,4 +1,5 @@
 import { Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, catchError, finalize, firstValueFrom, map, of, switchMap } from 'rxjs';
 import { preloadImage } from '../../utils/preload-image';
@@ -21,8 +22,6 @@ import { FavoriteButton } from '../../shared/components/favorite-button/favorite
 import { CreditsList } from '../../shared/components/credits-list/credits-list';
 import { DragScrollDirective } from '../../shared/directives/drag-scroll.directive';
 import { LoadingSpinner } from '../../shared/components/loading-spinner/loading-spinner';
-import { SelectComponent } from '../../shared/components/select/select';
-import { FilterOption } from '../../shared/models/filter-option.model';
 import { extractImageTint } from '../../utils/image-tint';
 import { CompanyLogos } from './components/company-logos/company-logos';
 import { TrailerList } from './components/trailer-list/trailer-list';
@@ -34,10 +33,6 @@ import { PartyRoom } from '../../shared/models/watch-party.model';
 import { WatchPartyPanel } from './components/watch-party-panel/watch-party-panel';
 
 const LONG_SYNOPSIS_CHARS = 260;
-const AUDIO_OPTIONS: FilterOption[] = [
-  { value: 'dub', label: 'DUB' },
-  { value: 'sub', label: 'LEG' },
-];
 
 const PROGRESS_SAVE_INTERVAL_MS = 15000;
 // Anfitrião manda a posição a cada 5 s enquanto toca
@@ -136,9 +131,9 @@ const PARENTAL_BADGES: Record<string, ParentalBadge> = {
 
 @Component({
   selector: 'app-watch',
-  imports: [RouterLink, VideoPlayerModal, FavoriteButton, CreditsList, CompanyLogos, TrailerList, CollectionRail, PosterRail, DragScrollDirective, LoadingSpinner, SelectComponent, WatchPartyPanel],
+  imports: [RouterLink, VideoPlayerModal, FavoriteButton, CreditsList, CompanyLogos, TrailerList, CollectionRail, PosterRail, DragScrollDirective, LoadingSpinner, WatchPartyPanel],
   templateUrl: './watch.html',
-  styleUrls: ['./watch.css', './watch-episodes.css', './watch-motion.css'],
+  styleUrls: ['./watch.css', './watch-episodes.css', './watch-motion.css', './watch-skeleton.css'],
   host: { '[style.--watch-tint]': 'tint()' },
 })
 export class Watch implements OnDestroy {
@@ -178,6 +173,14 @@ export class Watch implements OnDestroy {
   private movieResolvedFrom: string | null = null;
 
   readonly item = signal<WatchItem | null>(null);
+  // Tipo da rota define o esqueleto (série mostra episódios) antes do título chegar
+  protected readonly isSeriesRoute = toSignal(
+    this.route.paramMap.pipe(map((params) => params.get('type') === 'series')),
+    { initialValue: false },
+  );
+  protected readonly skeletonEpisodes = [1, 2, 3, 4];
+  protected readonly skeletonPeople = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  protected readonly skeletonDetailRows = [1, 2, 3, 4, 5, 6];
   readonly recommended = signal<MediaItem[]>([]);
   readonly loading = signal(true);
   readonly error = signal<string | null>(null);
@@ -191,7 +194,6 @@ export class Watch implements OnDestroy {
 
   // Audio selection signal ('dub' = Dublado, 'sub' = Legendado)
   readonly selectedAudio = signal<'dub' | 'sub'>('dub');
-  readonly audioOptions = AUDIO_OPTIONS;
 
   // Series & Episode signals
   readonly selectedSeason = signal<number>(1);
@@ -245,10 +247,9 @@ export class Watch implements OnDestroy {
 
   readonly contentLabel = computed(() => this.item()?.type === 'series' ? 'Série' : 'Filme');
 
-  readonly genresLabel = computed(() => {
-    const genres = this.item()?.genres ?? [];
-    return genres.map((g) => this.capitalizeFirstLetter(g)).join(' • ');
-  });
+  readonly genresLabel = computed(() =>
+    (this.item()?.genres ?? []).map((genre) => this.capitalizeFirstLetter(genre)).join(', '),
+  );
 
   readonly seasonsLabel = computed(() => {
     const total = this.item()?.totalSeasons ?? 1;
@@ -333,29 +334,9 @@ export class Watch implements OnDestroy {
     return this.hasDubbedVersion() && this.hasSubtitledVersion();
   });
 
-  readonly hasSubtitles = computed(() => {
-    const ep = this.activeEpisode();
-    const item = this.item();
-    if (item?.type === 'series') {
-      if (ep) return !!ep.subtitleUrl;
-      return this.episodes().some((e) => !!e.subtitleUrl);
-    }
-    return !!item?.subtitleUrl;
-  });
-
   // Com DUB e LEG disponíveis, a legenda só abre ligada na versão legendada
   readonly subtitleEnabledByDefault = computed(() => {
     return this.selectedAudio() === 'sub' || !this.hasBothAudioVersions();
-  });
-
-  readonly isHighQuality = computed(() => {
-    const ep = this.activeEpisode();
-    const item = this.item();
-    if (item?.type === 'series') {
-      if (ep) return !!ep.highQuality;
-      return !!item?.highQuality || this.episodes().some((e) => !!e.highQuality);
-    }
-    return !!item?.highQuality;
   });
 
   // Próximo episódio oferecido no player ("T1:E5 · Título"); sem vídeo não é oferecido
@@ -440,28 +421,6 @@ export class Watch implements OnDestroy {
       return target.alternativeVideoResolverUrl || target.videoResolverUrl || null;
     } else {
       return target.videoResolverUrl || target.alternativeVideoResolverUrl || null;
-    }
-  }
-
-  setAudio(mode: 'dub' | 'sub'): void {
-    if (mode === 'sub' && !this.hasSubtitledVersion()) return;
-    if (mode === 'dub' && !this.hasDubbedVersion()) return;
-    if (this.selectedAudio() === mode) return;
-    this.selectedAudio.set(mode);
-    const current = this.activeEpisode();
-    this.syncHostPartyMedia(current ? current.season ?? this.selectedSeason() : null, current?.id ?? null);
-
-    const item = this.item();
-    if (item?.type === 'series') {
-      const ep = this.activeEpisode() || this.episodes()[0];
-      if (ep) {
-        this.loadEpisodeVideo(ep);
-      }
-    } else if (item) {
-      const resolverUrl = this.getActiveResolverUrl(item);
-      if (resolverUrl) {
-        this.loadVideo(resolverUrl);
-      }
     }
   }
 

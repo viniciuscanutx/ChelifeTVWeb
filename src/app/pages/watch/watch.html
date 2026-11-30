@@ -1,6 +1,73 @@
 @if (loading()) {
+<!-- Esqueleto com as mesmas classes de layout da tela pronta -->
+<div class="watch-backdrop" aria-hidden="true">
+  <span class="skeleton-block watch-backdrop__image watch-skeleton__backdrop"></span>
+</div>
+
+<button class="top-left-btn" routerLink="/home" aria-label="Voltar para o início">
+  <i class="bi bi-arrow-left" aria-hidden="true"></i>
+</button>
+
 <main class="watch-page">
-  <app-loading-spinner label="Carregando título..." [fullPage]="true" />
+  <div role="status" aria-label="Carregando título">
+    <div class="hero-section" aria-hidden="true">
+      <div class="hero-content">
+        <span class="skeleton-block watch-skeleton__logo"></span>
+        <div class="meta-primary">
+          <span class="skeleton-block watch-skeleton__meta watch-skeleton__meta--wide"></span>
+          <span class="skeleton-block watch-skeleton__meta"></span>
+          <span class="skeleton-block watch-skeleton__meta watch-skeleton__meta--wide"></span>
+        </div>
+        <div class="watch-skeleton__synopsis">
+          <span class="skeleton-block watch-skeleton__line"></span>
+          <span class="skeleton-block watch-skeleton__line"></span>
+          <span class="skeleton-block watch-skeleton__line"></span>
+        </div>
+        <div class="action-buttons-hero">
+          <span class="skeleton-block watch-skeleton__play"></span>
+          <span class="skeleton-block watch-skeleton__more"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="content-overlay" aria-hidden="true">
+      @if (isSeriesRoute()) {
+      <div class="page-section">
+        <span class="skeleton-block watch-skeleton__title"></span>
+        <div class="episodes-rail watch-skeleton__rail">
+          @for (episode of skeletonEpisodes; track episode) {
+          <span class="skeleton-block watch-skeleton__episode"></span>
+          }
+        </div>
+      </div>
+      }
+
+      <div class="page-section">
+        <span class="skeleton-block watch-skeleton__title"></span>
+        <div class="watch-skeleton__people watch-skeleton__rail">
+          @for (person of skeletonPeople; track person) {
+          <div class="watch-skeleton__person">
+            <span class="skeleton-block watch-skeleton__photo"></span>
+            <span class="skeleton-block watch-skeleton__name"></span>
+            <span class="skeleton-block watch-skeleton__name watch-skeleton__name--short"></span>
+          </div>
+          }
+        </div>
+      </div>
+
+      <div class="page-section">
+        <span class="skeleton-block watch-skeleton__title watch-skeleton__title--wide"></span>
+        <div class="details-list">
+          @for (row of skeletonDetailRows; track row) {
+          <div class="details-row">
+            <span class="skeleton-block watch-skeleton__detail"></span>
+            <span class="skeleton-block watch-skeleton__detail watch-skeleton__detail--value"></span>
+          </div>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
 </main>
 }
 @else if (item(); as content) {
@@ -26,44 +93,20 @@
       }
 
       <div class="meta-primary">
-        <span>{{ content.year }}</span>
-
-        @if (content.type === 'movie' && content.duration) {
-        <span>{{ content.duration }}</span>
-        }
-        @if (content.type === 'series') {
-        <span>{{ seasonsLabel() }}</span>
-        }
-
-        @if (content.parentalRating) {
-        <span class="meta-parental" [attr.aria-label]="'Classificação ' + content.parentalRating">{{ content.parentalRating }}</span>
-        }
-
         @if (content.rating > 0) {
-        <span class="meta-imdb" [attr.aria-label]="'Nota IMDb ' + content.rating.toFixed(1)">
+        <span class="meta-fact meta-fact--rating" [attr.aria-label]="'Nota IMDb ' + content.rating.toFixed(1)">
           <span class="meta-imdb__logo" aria-hidden="true">IMDb</span> {{ content.rating.toFixed(1) }}
         </span>
         }
-
-        @if (isHighQuality()) {
-        <span class="meta-4k">4K</span>
+        @if (content.year) {
+        <span class="meta-fact"><i class="bi bi-calendar3" aria-hidden="true"></i> {{ content.year }}</span>
         }
-        @if (hasBothAudioVersions()) {
-        <app-select appearance="badge" label="Versão de áudio" [options]="audioOptions" [value]="selectedAudio()"
-          (valueChange)="setAudio($event === 'sub' ? 'sub' : 'dub')" />
-        } @else if (hasDubbedVersion()) {
-        <span class="meta-audio" aria-label="Dublado" title="Dublado">DUB</span>
-        } @else if (hasSubtitledVersion()) {
-        <span class="meta-audio" aria-label="Legendado" title="Legendado">LEG</span>
-        }
-        @if (hasSubtitles()) {
-        <span class="meta-audio" aria-label="Legendas disponíveis" title="Legendas disponíveis">CC</span>
-        }
+        <span class="meta-fact">
+          <i class="bi" [class.bi-film]="content.type === 'movie'" [class.bi-tv]="content.type !== 'movie'"
+            aria-hidden="true"></i>
+          {{ content.type === 'movie' ? 'Filmes' : 'Séries' }}
+        </span>
       </div>
-
-      @if (genresLabel()) {
-      <p class="meta-genres">{{ genresLabel() }}</p>
-      }
 
       @if (content.overview) {
       <p id="watch-synopsis" class="synopsis-hero"
@@ -258,13 +301,15 @@
 
     <app-credits-list [contentId]="content.id" [contentType]="content.type" />
 
-    @if (trailers().length > 0) {
-    <app-trailer-list [trailers]="trailers()" />
-    }
-
     <section class="page-section" aria-labelledby="details-heading">
       <h2 class="section-title" id="details-heading">{{ content.type === 'series' ? 'Detalhes da série' : 'Detalhes do filme' }}</h2>
       <dl class="details-list">
+        @if (genresLabel()) {
+        <div class="details-row">
+          <dt class="details-label">Gêneros</dt>
+          <dd class="details-value">{{ genresLabel() }}</dd>
+        </div>
+        }
         @if (titleStatus(); as status) {
         <div class="details-row">
           <dt class="details-label">Status</dt>
@@ -306,6 +351,11 @@
         }
       </dl>
     </section>
+
+    @if (trailers().length > 0) {
+    <app-trailer-list [trailers]="trailers()" />
+    }
+
 
     @if (movieDetails()?.collection; as collection) {
     @if (collection.parts.length > 1) {

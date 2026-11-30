@@ -30,6 +30,14 @@ import { ProfileReviews } from './profile-reviews/profile-reviews';
 
 type ProfileSection = 'movies' | 'series' | 'reviews';
 
+const SKELETON_CARDS_PER_SECTION = 10;
+// Mesmas seções da aba Perfil: favoritos têm "Ver tudo" e recentes têm legenda abaixo do pôster
+const PROFILE_SKELETON_SECTIONS = [
+  { id: 'movies', hasViewAll: true, hasCaption: false },
+  { id: 'series', hasViewAll: true, hasCaption: false },
+  { id: 'recent', hasViewAll: false, hasCaption: true },
+] as const;
+
 function isHttpUrl(value: string): boolean {
   try {
     return ['http:', 'https:'].includes(new URL(value).protocol);
@@ -81,6 +89,8 @@ export class Profile {
   readonly saving = signal(false);
   readonly saveError = signal('');
   readonly activeTab = signal<'profile' | 'reviews'>('profile');
+  protected readonly skeletonSections = PROFILE_SKELETON_SECTIONS;
+  protected readonly skeletonCards = Array.from({ length: SKELETON_CARDS_PER_SECTION }, (_, index) => index);
   readonly recent = signal<WatchProgress[]>([]);
   readonly recentLoading = signal(true);
   readonly recentError = signal('');

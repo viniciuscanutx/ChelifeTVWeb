@@ -95,37 +95,21 @@
   color: rgba(255, 255, 255, 0.6);
 }
 
+/* Cor e brilho vêm do .skeleton-block global, igual às outras telas */
 .skeleton-line {
   width: 90px;
   height: 12px;
   margin-top: 6px;
   border-radius: 6px;
-  background-color: rgba(255, 255, 255, 0.1);
 }
 
 .skeleton-line--short {
   width: 60px;
 }
 
-.person--skeleton .person-photo,
-.person--skeleton .skeleton-line {
-  animation: credits-pulse 1.4s ease-in-out infinite;
-}
-
-@keyframes credits-pulse {
-  50% {
-    opacity: 0.5;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .person--link .person-photo {
     transition: none;
-  }
-
-  .person--skeleton .person-photo,
-  .person--skeleton .skeleton-line {
-    animation: none;
   }
 }
 

@@ -2,11 +2,11 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MediaItem } from '../../shared/components/media-card/media-card';
 import { PosterRail } from '../../shared/components/poster-rail/poster-rail';
-import { LoadingSpinner } from '../../shared/components/loading-spinner/loading-spinner';
 import { DragScrollDirective } from '../../shared/directives/drag-scroll.directive';
 import { ContentApiService } from '../../shared/data/content-api.service';
 import { FeaturedResponse, MovieResponse, SeriesSummaryResponse } from '../../shared/data/content-api.types';
 import { HeroCarousel, HeroSlide } from './components/hero-carousel/hero-carousel';
+import { HomeSkeleton } from './components/home-skeleton/home-skeleton';
 import { mapHomeResponse, toMediaItem, seriesToMediaItem, type HomeMappedData } from '../../shared/data/content-api.mapper';
 import { tmdbImage } from '../../shared/data/tmdb-image';
 import { capitalizeFirstLetter } from '../../utils/utils';
@@ -25,17 +25,10 @@ const RAIL_DISPLAY_SIZE = 15;
 const FEATURED_LIMIT = 8;
 const POPULAR_SIZE = 10;
 
-// Destaque da API vira slide com duração, classificação e idioma
+// Destaque da API vira slide do carrossel
 function toHeroSlide({ content, type }: FeaturedResponse): HeroSlide {
   const raw = content as MovieResponse & SeriesSummaryResponse;
-  const seasons = Number(raw.totalSeasons) || 0;
-  const language = raw.originalLanguage?.trim() ?? '';
-  return {
-    item: type === 'movie' ? toMediaItem(raw) : seriesToMediaItem(raw),
-    durationLabel: type === 'movie' ? raw.duration || null : seasons ? `${seasons} Temporada${seasons > 1 ? 's' : ''}` : null,
-    parentalRating: raw.parentalRating ? String(raw.parentalRating) : null,
-    language: /^[a-z]{2,3}$/i.test(language) ? language.toUpperCase() : null,
-  };
+  return { item: type === 'movie' ? toMediaItem(raw) : seriesToMediaItem(raw) };
 }
 
 // Cada título fica só na primeira fileira em que aparece (filmes e séries separados pelo type)
@@ -54,7 +47,7 @@ function keepFirstAppearance(rails: CategoryRail[]): CategoryRail[] {
 
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, PosterRail, LoadingSpinner, DragScrollDirective, HeroCarousel],
+  imports: [RouterLink, PosterRail, DragScrollDirective, HeroCarousel, HomeSkeleton],
   templateUrl: './home.html',
   styleUrl: './home.css',
 })
