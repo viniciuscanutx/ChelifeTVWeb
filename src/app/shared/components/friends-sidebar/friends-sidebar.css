@@ -273,3 +273,18 @@
 .friend-row__presence.is-online {
   color: #3ddc84;
 }
+
+.friend-row__presence--party {
+  display: flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 5px;
+  color: #d6bbff;
+}
+
+.friend-row__activity {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

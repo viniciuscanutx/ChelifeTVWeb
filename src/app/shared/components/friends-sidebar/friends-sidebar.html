@@ -100,7 +100,7 @@
       <ul class="friends-list">
         @for (person of sortedFriends(); track person.id) {
         <li class="friend-row">
-          <ng-container *ngTemplateOutlet="identity; context: { $implicit: person, presence: isOnline(person.id) ? 'online' : 'offline' }" />
+          <ng-container *ngTemplateOutlet="identity; context: { $implicit: person, presence: isOnline(person.id) ? 'online' : 'offline', activity: activityOf(person.id) }" />
           <div class="friend-row__actions">
             @if (confirmRemoveId() === person.id) {
             <span class="friends-confirm" role="group" [attr.aria-label]="'Remover ' + person.name + ' dos amigos?'">
@@ -150,8 +150,8 @@
 </aside>
 }
 
-<!-- presence só vem na lista de amigos: 'online' | 'offline' -->
-<ng-template #identity let-person let-presence="presence">
+<!-- presence e activity só vêm na lista de amigos -->
+<ng-template #identity let-person let-presence="presence" let-activity="activity">
   <span class="friend-row__avatar-wrap">
     <span class="friend-row__avatar">
       <app-profile-avatar [url]="person.avatarUrl" [giphyId]="person.avatarGiphyId" [name]="person.name" />
@@ -162,7 +162,12 @@
   </span>
   <span class="friend-row__text">
     <span class="friend-row__name">{{ person.name }}</span>
-    @if (presence) {
+    @if (activity) {
+    <span class="friend-row__presence friend-row__presence--party" [title]="'Assistindo junto: ' + activity.title">
+      <i class="bi bi-play-circle-fill" aria-hidden="true"></i>
+      <span class="friend-row__activity">Assistindo junto: {{ activity.title }}</span>
+    </span>
+    } @else if (presence) {
     <span class="friend-row__presence" [class.is-online]="presence === 'online'">
       {{ presence === 'online' ? 'Online' : 'Offline' }}
     </span>

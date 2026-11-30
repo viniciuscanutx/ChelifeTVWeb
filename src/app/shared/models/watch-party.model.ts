@@ -73,3 +73,17 @@ export interface PartySyncTarget {
   position: number;
   receivedAt: number;
 }
+
+// Status de um amigo: online e, se estiver numa sala, o que está assistindo
+export interface FriendActivity {
+  roomId: string;
+  title: string;
+  contentType: PartyContentType;
+  contentId: string;
+}
+
+export interface FriendPresence {
+  userId: string;
+  online: boolean;
+  activity: FriendActivity | null;
+}

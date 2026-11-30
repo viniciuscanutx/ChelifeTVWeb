@@ -171,6 +171,11 @@ export class FriendsSidebar {
     return this.party.onlineFriendIds().has(userId);
   }
 
+  // Sala em que o amigo está agora (só quando online)
+  activityOf(userId: string) {
+    return this.party.friendPresence().get(userId)?.activity ?? null;
+  }
+
   isInvited(userId: string): boolean {
     return this.invitedRoomId === this.party.room()?.id && this.invitedIds().has(userId);
   }

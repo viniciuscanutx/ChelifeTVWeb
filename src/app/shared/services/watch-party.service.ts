@@ -3,6 +3,7 @@ import type { HubConnection } from '@microsoft/signalr';
 import { firstValueFrom } from 'rxjs';
 import {
   CreatePartyContent,
+  FriendPresence,
   PartyChatMessage,
   PartyConnectionState,
   PartyInvite,
@@ -57,8 +58,9 @@ export class WatchPartyService {
   readonly invites = signal<PartyInvite[]>([]);
   readonly closedReason = signal<string | null>(null);
   readonly playbackSync = signal<PartySyncTarget | null>(null);
-  // Amigos com o site aberto agora
-  readonly onlineFriendIds = signal<ReadonlySet<string>>(new Set());
+  // Amigos com o site aberto agora, com a sala de cada um
+  readonly friendPresence = signal<ReadonlyMap<string, FriendPresence>>(new Map());
+  readonly onlineFriendIds = computed<ReadonlySet<string>>(() => new Set(this.friendPresence().keys()));
   readonly isHost = computed(() => {
     const room = this.room();
     const userId = this.auth.currentUser()?.id;
@@ -134,7 +136,8 @@ export class WatchPartyService {
   async refreshOnlineFriends(): Promise<void> {
     if (!this.connection || this.state() !== 'connected') return;
     try {
-      this.onlineFriendIds.set(new Set(await this.connection.invoke<string[]>('GetOnlineFriends')));
+      const list = await this.connection.invoke<FriendPresence[]>('GetFriendsPresence');
+      this.friendPresence.set(new Map(list.map((presence) => [presence.userId, presence])));
     } catch {
       // Mantém a lista anterior; a próxima abertura tenta de novo
     }
@@ -210,11 +213,11 @@ export class WatchPartyService {
     connection.on('InviteReceived', (invite: PartyInvite) =>
       this.invites.update((list) => [...list.filter((item) => item.roomId !== invite.roomId), invite]),
     );
-    connection.on('PresenceChanged', ({ userId, online }: { userId: string; online: boolean }) =>
-      this.onlineFriendIds.update((ids) => {
-        const next = new Set(ids);
-        if (online) next.add(userId);
-        else next.delete(userId);
+    connection.on('PresenceChanged', (presence: FriendPresence) =>
+      this.friendPresence.update((current) => {
+        const next = new Map(current);
+        if (presence.online) next.set(presence.userId, presence);
+        else next.delete(presence.userId);
         return next;
       }),
     );
@@ -256,7 +259,7 @@ export class WatchPartyService {
     this.restartTimer = null;
     this.applyRoom(null);
     this.invites.set([]);
-    this.onlineFriendIds.set(new Set());
+    this.friendPresence.set(new Map());
     const connection = this.connection;
     this.connection = null;
     void connection?.stop();
