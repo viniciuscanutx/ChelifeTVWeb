@@ -1,13 +1,18 @@
 import { Component, DestroyRef, computed, effect, inject, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { DragScrollDirective } from '../../../shared/directives/drag-scroll.directive';
 import { Favorite, ProfileContentType } from '../../../shared/models/profile.model';
 import { ProfileService, profileError } from '../../../shared/services/profile.service';
 import { FeedbackService } from '../../../shared/services/feedback.service';
 
+// Prévia do perfil (trilho) e página "Ver tudo" buscam a mesma quantidade
+const FAVORITES_PAGE_SIZE = 20;
+
 @Component({
   selector: 'app-favorites-collection',
-  imports: [RouterLink],
+  imports: [RouterLink, NgTemplateOutlet, DragScrollDirective],
   templateUrl: './favorites-collection.html',
   styleUrl: '../profile-collection.css',
 })
@@ -50,7 +55,7 @@ export class FavoritesCollection {
       }
       this.loading.set(true);
       this.error.set('');
-      const subscription = this.api.getFavorites(page, type, this.preview() ? 5 : 20).subscribe({
+      const subscription = this.api.getFavorites(page, type, FAVORITES_PAGE_SIZE).subscribe({
         next: (data) => {
           if (!data.items.length && page > 1) {
             this.page.set(page - 1);

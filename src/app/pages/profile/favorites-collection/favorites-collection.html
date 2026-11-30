@@ -27,65 +27,13 @@
   } @else if (error()) {
     <p role="alert">{{ error() }}</p>
     <button type="button" (click)="reload()">Tentar novamente</button>
+  } @else if (preview()) {
+    <div class="collection-grid preview-grid" appDragScroll>
+      <ng-container *ngTemplateOutlet="cards" />
+    </div>
   } @else {
-    <div class="collection-grid" [class.preview-grid]="preview()">
-      @for (favorite of favorites(); track favorite.movie.id) {
-        <article class="collection-card">
-          <div class="poster-wrapper">
-            <a
-              class="poster-link"
-              [routerLink]="
-                favorite.movie.isAvailable
-                  ? ['/watch', favorite.movie.type ?? contentType(), favorite.movie.id]
-                  : null
-              "
-              [attr.aria-label]="favorite.movie.title"
-            >
-              @if (favorite.movie.poster) {
-                <img
-                  [src]="favorite.movie.poster"
-                  [alt]="'Capa de ' + favorite.movie.title"
-                  loading="lazy"
-                />
-              } @else {
-                <i class="bi bi-film" aria-hidden="true"></i>
-              }
-              <span class="cover-overlay" aria-hidden="true"><span class="cover-title">{{ favorite.movie.title }}</span></span>
-            </a>
-            <button
-              class="remove-favorite"
-              type="button"
-              [disabled]="!!removing()"
-              (click)="remove(favorite)"
-              [attr.aria-label]="'Remover ' + favorite.movie.title + ' dos favoritos'"
-              title="Remover dos favoritos"
-            >
-              <i
-                class="bi"
-                [class.bi-heart-fill]="removing() !== favorite.movie.id"
-                [class.bi-hourglass-split]="removing() === favorite.movie.id"
-                aria-hidden="true"
-              ></i>
-            </button>
-          </div>
-          @if (!favorite.movie.isAvailable) {
-            <p>Indisponível no catálogo</p>
-          }
-        </article>
-      } @empty {
-        <div class="collection-empty">
-          <p>
-            {{
-              contentType() === 'series'
-                ? 'Você ainda não favoritou nenhuma série.'
-                : 'Você ainda não favoritou nenhum filme.'
-            }}
-          </p>
-          <a [routerLink]="contentType() === 'series' ? '/series' : '/movies'">{{
-            contentType() === 'series' ? 'Explorar séries' : 'Explorar filmes'
-          }}</a>
-        </div>
-      }
+    <div class="collection-grid">
+      <ng-container *ngTemplateOutlet="cards" />
     </div>
     @if (!preview() && (page() > 1 || hasMore())) {
       <nav class="pagination" aria-label="Páginas de favoritos">
@@ -101,3 +49,64 @@
   }
 </section>
 }
+
+<!-- Pôsteres compartilhados pelo trilho da prévia e pela grade do "Ver tudo" -->
+<ng-template #cards>
+  @for (favorite of favorites(); track favorite.movie.id) {
+    <article class="collection-card">
+      <div class="poster-wrapper">
+        <a
+          class="poster-link"
+          [routerLink]="
+            favorite.movie.isAvailable
+              ? ['/watch', favorite.movie.type ?? contentType(), favorite.movie.id]
+              : null
+          "
+          [attr.aria-label]="favorite.movie.title"
+        >
+          @if (favorite.movie.poster) {
+            <img
+              [src]="favorite.movie.poster"
+              [alt]="'Capa de ' + favorite.movie.title"
+              loading="lazy"
+            />
+          } @else {
+            <i class="bi bi-film" aria-hidden="true"></i>
+          }
+          <span class="cover-overlay" aria-hidden="true"><span class="cover-title">{{ favorite.movie.title }}</span></span>
+        </a>
+        <button
+          class="remove-favorite"
+          type="button"
+          [disabled]="!!removing()"
+          (click)="remove(favorite)"
+          [attr.aria-label]="'Remover ' + favorite.movie.title + ' dos favoritos'"
+          title="Remover dos favoritos"
+        >
+          <i
+            class="bi"
+            [class.bi-heart-fill]="removing() !== favorite.movie.id"
+            [class.bi-hourglass-split]="removing() === favorite.movie.id"
+            aria-hidden="true"
+          ></i>
+        </button>
+      </div>
+      @if (!favorite.movie.isAvailable) {
+        <p>Indisponível no catálogo</p>
+      }
+    </article>
+  } @empty {
+    <div class="collection-empty">
+      <p>
+        {{
+          contentType() === 'series'
+            ? 'Você ainda não favoritou nenhuma série.'
+            : 'Você ainda não favoritou nenhum filme.'
+        }}
+      </p>
+      <a [routerLink]="contentType() === 'series' ? '/series' : '/movies'">{{
+        contentType() === 'series' ? 'Explorar séries' : 'Explorar filmes'
+      }}</a>
+    </div>
+  }
+</ng-template>

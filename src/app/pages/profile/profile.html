@@ -1,6 +1,5 @@
 <ng-template #headerSkeleton>
   <header class="profile-header" aria-hidden="true">
-    <span class="skeleton-block profile-skeleton__banner"></span>
     <div class="profile-header__content">
       <span class="skeleton-block profile-skeleton__avatar"></span>
       <div class="profile-identity">
@@ -68,14 +67,14 @@
           />
         </div>
         <div class="profile-identity">
-          <div class="profile-name">
-            <h1>{{ user.name }}</h1>
-            @if (user.selectedBadge; as badge) { <app-profile-badge class="marginprotop" [badge]="badge" /> }
+          <h1 class="profile-name">{{ user.name }}</h1>
+          <div class="profile-meta">
+            @if (user.selectedBadge; as badge) { <app-profile-badge [badge]="badge" /> }
+            <p>
+              <i class="bi bi-calendar3" aria-hidden="true"></i>
+              Por aqui desde {{ user.joinedAt | date: 'MM/yyyy' }}
+            </p>
           </div>
-          <p>
-            <i class="bi bi-calendar3" aria-hidden="true"></i>
-            Por aqui desde {{ user.joinedAt | date: 'MM/yyyy' }}
-          </p>
         </div>
         <div class="header-actions">
           <button type="button" (click)="edit()" [attr.aria-expanded]="editing()">
@@ -183,7 +182,7 @@
         [attr.aria-pressed]="activeTab() === 'profile'"
         (click)="selectTab('profile')"
       >
-        <i class="bi bi-person" aria-hidden="true"></i> Profile
+        <i class="bi bi-person" aria-hidden="true"></i> Perfil
       </button>
       <button
         type="button"

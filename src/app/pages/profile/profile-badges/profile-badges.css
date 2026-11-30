@@ -7,22 +7,21 @@
     padding: 20px 0 0;
     margin: 20px 0 0;
     min-width: 0;
-    border-top: 1px solid #302637;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 legend {
     float: none;
     padding: 0;
     margin: 0 0 4px;
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
-    letter-spacing: .02em;
-    color: #d8cfdf;
+    color: var(--color-text-secondary);
 }
 
 p {
     margin: 0;
-    color: #8f80a0;
+    color: var(--color-text-muted);
     font-size: 13px;
 }
 
@@ -38,29 +37,29 @@ label {
     align-items: center;
     gap: 10px;
     padding: 10px 14px;
-    border: 1px solid #3b3046;
-    border-radius: 12px;
-    background: #0f0d15;
-    color: #e3d9ec;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    background: var(--color-bg);
+    color: var(--color-text);
     font-size: 14px;
     cursor: pointer;
     transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
 }
 
 label.selected {
-    border-color: #9b68ff;
-    background: #241a33;
-    box-shadow: 0 0 0 3px #9b68ff26;
+    border-color: var(--color-accent);
+    background: color-mix(in srgb, var(--color-accent) 14%, var(--color-bg));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 18%, transparent);
 }
 
 label:has(input:focus-visible) {
-    outline: 2px solid #d6bbff;
+    outline: 2px solid var(--color-accent);
     outline-offset: 3px;
 }
 
 input {
     margin: 0;
-    accent-color: #a574f1;
+    accent-color: var(--color-accent);
 }
 
 .badge-empty {
@@ -69,13 +68,13 @@ input {
     gap: 8px;
     margin-top: 12px;
     padding: 10px 14px;
-    border: 1px dashed #3b3046;
+    border: 1px dashed rgba(255, 255, 255, 0.14);
     border-radius: 12px;
 }
 
 @media (hover: hover) {
     label:hover {
-        border-color: #b789ff;
+        border-color: var(--color-accent-hover);
     }
 }
 
