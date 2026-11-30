@@ -60,6 +60,13 @@ export class FriendsSidebar {
   private invitedRoomId: string | null = null;
   readonly canSearch = computed(() => this.searchTerm().trim().length >= MIN_SEARCH_LENGTH);
   readonly showSearchHint = computed(() => this.searchTerm().trim().length > 0 && !this.canSearch());
+  // Online primeiro; dentro de cada grupo mantém a ordem por nome que vem da API
+  readonly sortedFriends = computed(() => {
+    const friends = this.list()?.friends ?? [];
+    const online = this.party.onlineFriendIds();
+    return [...friends.filter((friend) => online.has(friend.id)), ...friends.filter((friend) => !online.has(friend.id))];
+  });
+  readonly onlineCount = computed(() => this.sortedFriends().filter((friend) => this.isOnline(friend.id)).length);
 
   private readonly searchTerms = new Subject<string>();
   private lastFocused: HTMLElement | null = null;
@@ -160,6 +167,10 @@ export class FriendsSidebar {
     this.runAction(userId, this.api.deleteRequest(userId));
   }
 
+  isOnline(userId: string): boolean {
+    return this.party.onlineFriendIds().has(userId);
+  }
+
   isInvited(userId: string): boolean {
     return this.invitedRoomId === this.party.room()?.id && this.invitedIds().has(userId);
   }
@@ -203,6 +214,7 @@ export class FriendsSidebar {
     this.lastFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     this.actionError.set('');
     this.loadFriends(!this.list());
+    void this.party.refreshOnlineFriends();
     afterNextRender(() => this.searchInput()?.nativeElement.focus(), { injector: this.injector });
   }
 

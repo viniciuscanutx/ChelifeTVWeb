@@ -29,7 +29,7 @@ import { TrailerList } from './components/trailer-list/trailer-list';
 import { CollectionRail } from './components/collection-rail/collection-rail';
 import { PosterRail } from '../../shared/components/poster-rail/poster-rail';
 import { WatchPartyService } from '../../shared/services/watch-party.service';
-import { FriendsSidebarService } from '../../shared/services/friends-sidebar.service';
+import { PartyShareService } from '../../shared/services/party-share.service';
 import { PartyRoom } from '../../shared/models/watch-party.model';
 import { WatchPartyPanel } from './components/watch-party-panel/watch-party-panel';
 
@@ -150,7 +150,7 @@ export class Watch implements OnDestroy {
   private readonly watchProgress = inject(WatchProgressService);
   private readonly router = inject(Router);
   readonly party = inject(WatchPartyService);
-  private readonly friendsSidebar = inject(FriendsSidebarService);
+  private readonly partyShare = inject(PartyShareService);
 
   // Assistir Junto: sala do link (?party=) e estado do convite nesta tela
   readonly partyId = signal<string | null>(null);
@@ -531,7 +531,7 @@ export class Watch implements OnDestroy {
     if (this.partyRoom()) void this.leaveParty();
   }
 
-  // Cria a sala com o título atual e abre os amigos para convidar
+  // Cria a sala com o título atual e abre o link para compartilhar (de lá dá para convidar amigos online)
   async startParty(): Promise<void> {
     const item = this.item();
     if (!item || this.partyBusy()) return;
@@ -550,7 +550,7 @@ export class Watch implements OnDestroy {
         audio: this.selectedAudio(),
       });
       await this.router.navigate([], { relativeTo: this.route, queryParams: { party: room.id }, replaceUrl: true });
-      this.friendsSidebar.open();
+      this.partyShare.open();
     } catch (error) {
       this.partyError.set(error instanceof Error ? error.message : 'Não foi possível criar a sala.');
     } finally {

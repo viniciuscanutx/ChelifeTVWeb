@@ -29,6 +29,11 @@ export function partyError(error: unknown): string {
   return match?.[1]?.trim() || DEFAULT_ERROR;
 }
 
+// Link da sala para mandar por fora (WhatsApp, Discord); o login volta para ele depois de entrar
+export function buildPartyLink(room: Pick<PartyRoom, 'id' | 'contentType' | 'contentId'>): string {
+  return `${location.origin}/watch/${room.contentType}/${room.contentId}?party=${encodeURIComponent(room.id)}`;
+}
+
 function isTokenExpiring(token: string): boolean {
   try {
     const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
@@ -52,6 +57,8 @@ export class WatchPartyService {
   readonly invites = signal<PartyInvite[]>([]);
   readonly closedReason = signal<string | null>(null);
   readonly playbackSync = signal<PartySyncTarget | null>(null);
+  // Amigos com o site aberto agora
+  readonly onlineFriendIds = signal<ReadonlySet<string>>(new Set());
   readonly isHost = computed(() => {
     const room = this.room();
     const userId = this.auth.currentUser()?.id;
@@ -124,6 +131,15 @@ export class WatchPartyService {
     await this.invoke<void>(connection, 'SendChat', text);
   }
 
+  async refreshOnlineFriends(): Promise<void> {
+    if (!this.connection || this.state() !== 'connected') return;
+    try {
+      this.onlineFriendIds.set(new Set(await this.connection.invoke<string[]>('GetOnlineFriends')));
+    } catch {
+      // Mantém a lista anterior; a próxima abertura tenta de novo
+    }
+  }
+
   dismissInvite(roomId: string): void {
     this.invites.update((list) => list.filter((invite) => invite.roomId !== roomId));
   }
@@ -162,6 +178,7 @@ export class WatchPartyService {
     }
     this.state.set('connected');
     await this.rejoin();
+    void this.refreshOnlineFriends();
     return connection;
   }
 
@@ -193,10 +210,19 @@ export class WatchPartyService {
     connection.on('InviteReceived', (invite: PartyInvite) =>
       this.invites.update((list) => [...list.filter((item) => item.roomId !== invite.roomId), invite]),
     );
+    connection.on('PresenceChanged', ({ userId, online }: { userId: string; online: boolean }) =>
+      this.onlineFriendIds.update((ids) => {
+        const next = new Set(ids);
+        if (online) next.add(userId);
+        else next.delete(userId);
+        return next;
+      }),
+    );
     connection.onreconnecting(() => this.state.set('reconnecting'));
     connection.onreconnected(() => {
       this.state.set('connected');
       void this.rejoin();
+      void this.refreshOnlineFriends();
     });
     connection.onclose(() => {
       this.state.set('disconnected');
@@ -230,6 +256,7 @@ export class WatchPartyService {
     this.restartTimer = null;
     this.applyRoom(null);
     this.invites.set([]);
+    this.onlineFriendIds.set(new Set());
     const connection = this.connection;
     this.connection = null;
     void connection?.stop();

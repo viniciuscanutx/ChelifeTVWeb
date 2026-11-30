@@ -18,6 +18,7 @@ import { ContentApiService } from '../../data/content-api.service';
 import { seriesToMediaItem, toMediaItem } from '../../data/content-api.mapper';
 import { CreatePartyContent, PartyContentType } from '../../models/watch-party.model';
 import { FriendsSidebarService } from '../../services/friends-sidebar.service';
+import { PartyShareService } from '../../services/party-share.service';
 import { PartyTitlePickerService } from '../../services/party-title-picker.service';
 import { WatchProgressService } from '../../services/watch-progress.service';
 import { WatchPartyService } from '../../services/watch-party.service';
@@ -44,6 +45,7 @@ export class PartyTitlePicker {
   private readonly progress = inject(WatchProgressService);
   private readonly party = inject(WatchPartyService);
   private readonly friendsSidebar = inject(FriendsSidebarService);
+  private readonly share = inject(PartyShareService);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   readonly picker = inject(PartyTitlePickerService);
@@ -145,6 +147,7 @@ export class PartyTitlePicker {
       this.picker.close();
       this.friendsSidebar.close();
       await this.router.navigate(['/watch', title.type, title.id], { queryParams: { party: room.id } });
+      this.share.open();
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Não foi possível criar a sala.');
     } finally {

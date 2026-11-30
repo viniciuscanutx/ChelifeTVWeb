@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, output, signal } from '@angular/core';
 import { ProfileAvatar } from '../../../../shared/components/profile-avatar/profile-avatar';
 import { FriendsSidebarService } from '../../../../shared/services/friends-sidebar.service';
-import { WatchPartyService } from '../../../../shared/services/watch-party.service';
+import { WatchPartyService, buildPartyLink } from '../../../../shared/services/watch-party.service';
 import { WatchPartyChat } from '../watch-party-chat/watch-party-chat';
 
 const COPY_FEEDBACK_MS = 2000;
@@ -55,9 +55,8 @@ export class WatchPartyPanel {
   async copyLink(): Promise<void> {
     const room = this.party.room();
     if (!room) return;
-    const link = `${location.origin}/watch/${room.contentType}/${room.contentId}?party=${room.id}`;
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(buildPartyLink(room));
       this.copied.set(true);
       setTimeout(() => this.copied.set(false), COPY_FEEDBACK_MS);
     } catch {

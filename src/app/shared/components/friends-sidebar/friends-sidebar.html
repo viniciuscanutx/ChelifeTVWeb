@@ -91,14 +91,16 @@
     }
 
     <section class="friends-section" aria-labelledby="friends-list-title">
-      <h3 id="friends-list-title" class="friends-section__title">Amigos ({{ data.friends.length }})</h3>
+      <h3 id="friends-list-title" class="friends-section__title">
+        Amigos ({{ data.friends.length }})@if (onlineCount() > 0) { · {{ onlineCount() }} online }
+      </h3>
       @if (data.friends.length === 0) {
       <p class="friends-hint">Você ainda não tem amigos. Busque pelo nome acima para mandar um pedido.</p>
       } @else {
       <ul class="friends-list">
-        @for (person of data.friends; track person.id) {
+        @for (person of sortedFriends(); track person.id) {
         <li class="friend-row">
-          <ng-container *ngTemplateOutlet="identity; context: { $implicit: person }" />
+          <ng-container *ngTemplateOutlet="identity; context: { $implicit: person, presence: isOnline(person.id) ? 'online' : 'offline' }" />
           <div class="friend-row__actions">
             @if (confirmRemoveId() === person.id) {
             <span class="friends-confirm" role="group" [attr.aria-label]="'Remover ' + person.name + ' dos amigos?'">
@@ -148,12 +150,23 @@
 </aside>
 }
 
-<ng-template #identity let-person>
-  <span class="friend-row__avatar">
-    <app-profile-avatar [url]="person.avatarUrl" [giphyId]="person.avatarGiphyId" [name]="person.name" />
+<!-- presence só vem na lista de amigos: 'online' | 'offline' -->
+<ng-template #identity let-person let-presence="presence">
+  <span class="friend-row__avatar-wrap">
+    <span class="friend-row__avatar">
+      <app-profile-avatar [url]="person.avatarUrl" [giphyId]="person.avatarGiphyId" [name]="person.name" />
+    </span>
+    @if (presence) {
+    <span class="friend-row__dot" [class.is-online]="presence === 'online'" aria-hidden="true"></span>
+    }
   </span>
   <span class="friend-row__text">
     <span class="friend-row__name">{{ person.name }}</span>
+    @if (presence) {
+    <span class="friend-row__presence" [class.is-online]="presence === 'online'">
+      {{ presence === 'online' ? 'Online' : 'Offline' }}
+    </span>
+    }
     @if (person.selectedBadge) {
     <app-profile-badge [badge]="person.selectedBadge" />
     }

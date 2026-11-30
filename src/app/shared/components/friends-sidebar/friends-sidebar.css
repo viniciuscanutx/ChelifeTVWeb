@@ -242,3 +242,34 @@
     animation: none;
   }
 }
+
+/* Presença dos amigos: bolinha no avatar e texto embaixo do nome */
+.friend-row__avatar-wrap {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+}
+
+.friend-row__dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+  background: #5c5c6b;
+}
+
+.friend-row__dot.is-online {
+  background: #3ddc84;
+}
+
+.friend-row__presence {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.friend-row__presence.is-online {
+  color: #3ddc84;
+}

@@ -1,0 +1,38 @@
+@if (share.isOpen() && room(); as current) {
+<div class="share-backdrop" (click)="close()" aria-hidden="true"></div>
+<section class="share-dialog" role="dialog" aria-modal="true" aria-labelledby="share-title"
+  aria-describedby="share-desc" (keydown)="onKeydown($event)">
+  <header class="share-dialog__header">
+    <span class="share-dialog__icon" aria-hidden="true"><i class="bi bi-people-fill"></i></span>
+    <button type="button" class="share-dialog__close" (click)="close()" aria-label="Fechar">
+      <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <h2 id="share-title">Sala criada!</h2>
+  <p id="share-desc" class="share-dialog__desc">
+    Mande o link de <strong>{{ current.title }}</strong> para quem não está online agora. Quem abrir entra com a
+    própria conta e precisa ser seu amigo.
+  </p>
+
+  <div class="share-dialog__link">
+    <input #linkInput type="text" readonly [value]="link()" aria-label="Link da sala" (focus)="linkInput.select()" />
+    <button type="button" class="share-dialog__btn share-dialog__btn--primary" (click)="copyLink()">
+      <i class="bi" [class.bi-clipboard]="!copied()" [class.bi-check2]="copied()" aria-hidden="true"></i>
+      {{ copied() ? 'Copiado' : 'Copiar' }}
+    </button>
+  </div>
+  <p class="visually-hidden" role="status">{{ copied() ? 'Link copiado' : '' }}</p>
+
+  <div class="share-dialog__actions">
+    @if (canNativeShare) {
+    <button type="button" class="share-dialog__btn" (click)="nativeShare()">
+      <i class="bi bi-share" aria-hidden="true"></i> Compartilhar
+    </button>
+    }
+    <button type="button" class="share-dialog__btn" (click)="inviteFriends()">
+      <i class="bi bi-person-plus" aria-hidden="true"></i> Convidar amigos online
+    </button>
+  </div>
+</section>
+}
