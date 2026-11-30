@@ -2,11 +2,14 @@ import { Component, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { Navbar } from './shared/components/navbar/navbar';
 import { FeedbackDialog } from './shared/components/feedback-dialog/feedback-dialog';
+import { FriendsSidebar } from './shared/components/friends-sidebar/friends-sidebar';
+import { PartyTitlePicker } from './shared/components/party-title-picker/party-title-picker';
+import { PartyInviteToast } from './shared/components/party-invite-toast/party-invite-toast';
 import { registerAndroidBackButton } from './shared/native/android-back-button';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, Navbar, FeedbackDialog],
+  imports: [RouterOutlet, Navbar, FeedbackDialog, FriendsSidebar, PartyTitlePicker, PartyInviteToast],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })

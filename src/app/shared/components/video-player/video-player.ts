@@ -19,12 +19,23 @@ import type { Subscription } from 'rxjs';
 import type { VideoSource } from '../../data/content-api.types';
 import type { SubtitleCue } from '../../data/subtitle-parser';
 import { SubtitleService } from '../../services/subtitle.service';
+import type { PartySyncTarget } from '../../models/watch-party.model';
+import { syncCorrection } from '../../services/watch-party-sync';
 
 type VideoState = 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'error';
 
 // Segundos antes do fim em que o card do próximo episódio aparece
 const NEXT_EPISODE_LEAD_SECONDS = 50;
 type SubtitleStatus = 'none' | 'loading' | 'ready' | 'error';
+
+// Assistir Junto: conferência da sincronia e espera depois de um salto (deixa o buffer encher)
+const SYNC_INTERVAL_MS = 1000;
+const SYNC_SEEK_COOLDOWN_MS = 3000;
+
+export interface PlayerUserControl {
+  state: 'playing' | 'paused';
+  position: number;
+}
 
 interface PlacedCue {
   cue: VTTCue;
@@ -62,10 +73,17 @@ export class VideoPlayer implements OnDestroy {
   readonly isLive = input<boolean>(false);
   readonly subtitleUrl = input<string | null>(null);
   readonly subtitleEnabled = input<boolean>(true);
+  // Convidado do Assistir Junto: sem play/pause/seek/velocidade; segue o syncTarget
+  readonly controlsLocked = input<boolean>(false);
+  readonly syncTarget = input<PartySyncTarget | null>(null);
 
   readonly timeUpdate = output<{ currentTime: number; duration: number }>();
   readonly nextEpisode = output<void>();
   readonly ended = output<void>();
+  // Fonte atual pronta para tocar
+  readonly canPlay = output<void>();
+  // Só ações do usuário (clique/teclado), nunca as aplicadas pela sincronia
+  readonly userControl = output<PlayerUserControl>();
 
   private readonly videoRef = viewChild<ElementRef<HTMLVideoElement>>('videoRef');
 
@@ -116,6 +134,8 @@ export class VideoPlayer implements OnDestroy {
 
   private hideControlsTimeout: ReturnType<typeof setTimeout> | null = null;
   private unbindHandlers: (() => void) | null = null;
+  private lastSyncSeekAt = 0;
+  private syncRateActive = false;
 
   private readonly rates = [0.5, 1, 1.5, 2];
   private readonly fullscreenEvents = [
@@ -172,6 +192,16 @@ export class VideoPlayer implements OnDestroy {
       const video = this.videoRef()?.nativeElement;
       const url = this.subtitleUrl();
       if (video) untracked(() => this.loadSubtitle(video, url));
+    });
+    effect((onCleanup) => {
+      const target = this.syncTarget();
+      if (!target) {
+        untracked(() => this.resetSyncRate());
+        return;
+      }
+      untracked(() => this.applySync());
+      const timer = setInterval(() => this.applySync(), SYNC_INTERVAL_MS);
+      onCleanup(() => clearInterval(timer));
     });
     effect(() => {
       const enabled = this.subtitleEnabled();
@@ -234,6 +264,10 @@ export class VideoPlayer implements OnDestroy {
         video.currentTime = st;
       }
     };
+    const onCanPlay = () => {
+      this.canPlay.emit();
+      this.applySync();
+    };
     const onWaiting = () => this.isBuffering.set(true);
     const onPlaying = () => this.isBuffering.set(false);
     const onVolumeChange = () => {
@@ -260,6 +294,7 @@ export class VideoPlayer implements OnDestroy {
     video.addEventListener('ended', onEnded);
     video.addEventListener('error', onError);
     video.addEventListener('loadedmetadata', onLoadedMetadata);
+    video.addEventListener('canplay', onCanPlay);
     video.addEventListener('waiting', onWaiting);
     video.addEventListener('playing', onPlaying);
     video.addEventListener('volumechange', onVolumeChange);
@@ -276,6 +311,7 @@ export class VideoPlayer implements OnDestroy {
       video.removeEventListener('ended', onEnded);
       video.removeEventListener('error', onError);
       video.removeEventListener('loadedmetadata', onLoadedMetadata);
+      video.removeEventListener('canplay', onCanPlay);
       video.removeEventListener('waiting', onWaiting);
       video.removeEventListener('playing', onPlaying);
       video.removeEventListener('volumechange', onVolumeChange);
@@ -378,7 +414,7 @@ export class VideoPlayer implements OnDestroy {
       }, { once: true });
     }
 
-    if (options.autoplay ?? this.autoplay()) {
+    if (options.autoplay ?? untracked(() => this.autoplay())) {
       this.videoPromisePlay(video);
     }
   }
@@ -546,11 +582,13 @@ export class VideoPlayer implements OnDestroy {
     event?.preventDefault();
     event?.stopPropagation();
     const video = this.videoRef()?.nativeElement;
-    if (!video) return;
+    if (!video || this.controlsLocked()) return;
     if (video.paused || video.ended) {
       this.videoPromisePlay(video);
+      this.userControl.emit({ state: 'playing', position: video.currentTime });
     } else {
       video.pause();
+      this.userControl.emit({ state: 'paused', position: video.currentTime });
     }
   }
 
@@ -573,25 +611,53 @@ export class VideoPlayer implements OnDestroy {
     event.stopPropagation();
     const video = this.videoRef()?.nativeElement;
     const target = event.currentTarget as HTMLElement;
-    if (!video || !target) return;
+    if (!video || !target || this.controlsLocked()) return;
     const rect = target.getBoundingClientRect();
     const pct = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-    video.currentTime = Math.max(0, Math.min(video.duration || 0, pct * (video.duration || 0)));
+    this.seekBy(video, pct * (video.duration || 0) - video.currentTime);
   }
 
   seekForward(): void {
     const video = this.videoRef()?.nativeElement;
-    if (video) video.currentTime = Math.min(video.duration || 0, video.currentTime + 10);
+    if (video && !this.controlsLocked()) this.seekBy(video, 10);
   }
 
   seekBackward(): void {
     const video = this.videoRef()?.nativeElement;
-    if (video) video.currentTime = Math.max(0, video.currentTime - 10);
+    if (video && !this.controlsLocked()) this.seekBy(video, -10);
+  }
+
+  private seekBy(video: HTMLVideoElement, delta: number): void {
+    video.currentTime = Math.max(0, Math.min(video.duration || 0, video.currentTime + delta));
+    this.userControl.emit({ state: video.paused || video.ended ? 'paused' : 'playing', position: video.currentTime });
+  }
+
+  // Leva o vídeo do convidado para onde a sala está agora
+  private applySync(): void {
+    const video = this.videoRef()?.nativeElement;
+    const target = this.syncTarget();
+    if (!video || !target || video.readyState < HTMLMediaElement.HAVE_METADATA) return;
+    const now = Date.now();
+    const correction = syncCorrection(target, video.currentTime, now);
+    if (correction.seekTo !== null && now - this.lastSyncSeekAt > SYNC_SEEK_COOLDOWN_MS) {
+      this.lastSyncSeekAt = now;
+      video.currentTime = Math.min(correction.seekTo, video.duration || correction.seekTo);
+    }
+    if (video.playbackRate !== correction.rate) video.playbackRate = correction.rate;
+    this.syncRateActive = correction.rate !== 1;
+    if (target.state === 'playing' && video.paused && !video.ended) this.videoPromisePlay(video);
+    if (target.state === 'paused' && !video.paused) video.pause();
+  }
+
+  private resetSyncRate(): void {
+    const video = this.videoRef()?.nativeElement;
+    if (video && this.syncRateActive) video.playbackRate = 1;
+    this.syncRateActive = false;
   }
 
   setPlaybackRate(rate: number): void {
     const video = this.videoRef()?.nativeElement;
-    if (!video) return;
+    if (!video || this.controlsLocked()) return;
     video.playbackRate = rate;
     this.playbackRate.set(rate);
     this.showSettings.set(false);

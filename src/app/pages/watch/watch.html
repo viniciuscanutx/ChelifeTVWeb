@@ -77,6 +77,32 @@
       }
       }
 
+      <!-- Assistir Junto: convite pelo link ou sala encerrada -->
+      @if (showPartyJoin()) {
+      <div class="party-banner" role="region" aria-label="Convite para assistir junto">
+        <i class="bi bi-people-fill party-banner__icon" aria-hidden="true"></i>
+        <div class="party-banner__text">
+          <p class="party-banner__title">
+            {{ partyInvite() ? partyInvite()!.hostName + ' te chamou para assistir junto' : 'Você foi chamado para assistir junto' }}
+          </p>
+          @if (partyError()) {
+          <p class="party-banner__error" role="alert">{{ partyError() }}</p>
+          }
+        </div>
+        <button type="button" class="party-banner__btn" [disabled]="partyBusy()" (click)="joinParty()">
+          {{ partyBusy() ? 'Entrando...' : 'Entrar na sala' }}
+        </button>
+      </div>
+      } @else if (partyClosedReason()) {
+      <div class="party-banner" role="status">
+        <i class="bi bi-door-closed party-banner__icon" aria-hidden="true"></i>
+        <p class="party-banner__title">{{ partyClosedReason() }}</p>
+        <button type="button" class="party-banner__btn party-banner__btn--ghost" (click)="dismissPartyNotice()">OK</button>
+      </div>
+      } @else if (partyError()) {
+      <p class="party-banner__error" role="alert">{{ partyError() }}</p>
+      }
+
       <!-- "..." desliza os botões extras para o lado e encolhe o Reproduzir -->
       <div class="action-buttons-hero" [class.is-expanded]="moreMenuOpen()">
         <button class="btn-reproduzir" (click)="openPlayer()">
@@ -86,6 +112,10 @@
         <div class="more-actions" id="watch-more-actions" [attr.inert]="moreMenuOpen() ? null : ''">
           <app-favorite-button class="more-actions__item" [movieId]="content.id"
             [contentType]="content.type === 'series' ? 'series' : 'movie'" />
+          <button type="button" class="btn-round more-actions__item" aria-label="Assistir junto" title="Assistir junto"
+            [disabled]="partyBusy()" (click)="startParty()">
+            <i class="bi bi-people-fill" aria-hidden="true"></i>
+          </button>
           <button type="button" class="btn-round more-actions__item" aria-label="Download" title="Download">
             <i class="bi bi-download" aria-hidden="true"></i>
           </button>
@@ -296,9 +326,15 @@
 @defer (when playerOpen()) {
   <app-video-player-modal [open]="playerOpen()" [src]="playerVideoUrl()" [loading]="resolvingVideo()"
     [streamFormat]="playerStreamFormat()" [sources]="playerSources()" [poster]="tmdbImage(content.backdrop || content.poster, 'original')" [title]="playerTitle()"
-    [startTime]="savedStartTime()" [hasNextEpisode]="hasNextEpisode()" [nextEpisodeLabel]="nextEpisodeLabel()"
+    [startTime]="savedStartTime()" [hasNextEpisode]="hasNextEpisode() && !isPartyGuest()" [nextEpisodeLabel]="nextEpisodeLabel()"
     [subtitleUrl]="playerSubtitleUrl()" [subtitleEnabled]="subtitleEnabledByDefault()" (timeUpdate)="onTimeUpdate($event)"
-    (nextEpisode)="playNextEpisode()" (closed)="closePlayer()" (ended)="onVideoEnded()" />
+    (nextEpisode)="playNextEpisode()" (closed)="closePlayer()" (ended)="onVideoEnded()"
+    [autoplay]="!partyRoom()" (canPlay)="onPlayerCanPlay()"
+    [controlsLocked]="isPartyGuest()" [syncTarget]="partySyncTarget()" (userControl)="onPlayerUserControl($event)">
+    @if (partyRoom()) {
+    <app-watch-party-panel playerOverlay (leave)="closePlayer()" />
+    }
+  </app-video-player-modal>
 }
 
 }

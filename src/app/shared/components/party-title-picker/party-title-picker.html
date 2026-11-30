@@ -1,0 +1,58 @@
+@if (picker.target(); as friend) {
+<div class="picker-backdrop" (click)="close()" aria-hidden="true"></div>
+<section class="picker" role="dialog" aria-modal="true" aria-labelledby="picker-title" (keydown)="onKeydown($event)">
+  <header class="picker__header">
+    <div>
+      <h2 id="picker-title">Assistir junto</h2>
+      <p class="picker__subtitle">Escolha o que assistir com {{ friend.name }}</p>
+    </div>
+    <button type="button" class="picker__close" (click)="close()" [disabled]="!!creatingId()" aria-label="Fechar">
+      <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <label class="picker__search">
+    <i class="bi bi-search" aria-hidden="true"></i>
+    <input #searchInput type="search" placeholder="Buscar filme ou série" aria-label="Buscar filme ou série"
+      autocomplete="off" maxlength="100" [value]="term()" (input)="onSearchInput($any($event.target).value)" />
+  </label>
+
+  @if (error()) {
+  <p class="picker__error" role="alert">{{ error() }}</p>
+  }
+
+  <h3 class="picker__section-title">{{ hasTerm() ? 'Resultados' : 'Continuar assistindo' }}</h3>
+
+  <div class="picker__body">
+    @if (searching()) {
+    <p class="picker__state" role="status">Buscando...</p>
+    } @else if (visibleTitles().length === 0) {
+    <p class="picker__state">
+      {{ hasTerm() ? 'Nada encontrado com esse nome.' : 'Nada em andamento. Busque um filme ou série acima.' }}
+    </p>
+    } @else {
+    <ul class="picker__grid">
+      @for (title of visibleTitles(); track title.type + title.id) {
+      <li>
+        <button type="button" class="picker__card" [disabled]="!!creatingId()" (click)="pick(title)"
+          [attr.aria-label]="'Assistir ' + title.title + ' com ' + friend.name">
+          <span class="picker__poster">
+            @if (title.poster) {
+            <img [src]="title.poster" alt="" loading="lazy" />
+            } @else {
+            <i class="bi bi-film" aria-hidden="true"></i>
+            }
+            @if (creatingId() === title.id) {
+            <span class="picker__creating" role="status">Criando sala...</span>
+            }
+          </span>
+          <span class="picker__name">{{ title.title }}</span>
+          <span class="picker__meta">{{ title.subtitle }}</span>
+        </button>
+      </li>
+      }
+    </ul>
+    }
+  </div>
+</section>
+}

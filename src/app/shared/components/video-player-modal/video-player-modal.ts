@@ -10,8 +10,9 @@ import {
   input,
   output,
 } from '@angular/core';
-import { VideoPlayer } from '../video-player/video-player';
+import { PlayerUserControl, VideoPlayer } from '../video-player/video-player';
 import { VideoSource } from '../../data/content-api.types';
+import { PartySyncTarget } from '../../models/watch-party.model';
 
 @Component({
   selector: 'app-video-player-modal',
@@ -34,8 +35,13 @@ export class VideoPlayerModal implements OnDestroy {
   readonly isLive = input<boolean>(false);
   readonly subtitleUrl = input<string | null>(null);
   readonly subtitleEnabled = input<boolean>(true);
+  readonly autoplay = input<boolean>(true);
+  readonly controlsLocked = input<boolean>(false);
+  readonly syncTarget = input<PartySyncTarget | null>(null);
 
   readonly closed = output<void>();
+  readonly canPlay = output<void>();
+  readonly userControl = output<PlayerUserControl>();
   readonly timeUpdate = output<{ currentTime: number; duration: number }>();
   readonly nextEpisode = output<void>();
   readonly ended = output<void>();

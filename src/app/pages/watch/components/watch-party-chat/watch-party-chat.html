@@ -1,0 +1,27 @@
+<section class="party-chat" aria-label="Chat da sala">
+  <ol #list class="party-chat__list" role="log" aria-live="polite" aria-label="Mensagens">
+    @for (message of messages(); track message.id) {
+    <li class="party-chat__message" [class.is-mine]="message.userId === currentUserId()">
+      <span class="party-chat__meta">
+        <span class="party-chat__name">{{ message.userId === currentUserId() ? 'Você' : message.name }}</span>
+        <time class="party-chat__time" [attr.datetime]="message.sentAtUtc">{{ formatTime(message.sentAtUtc) }}</time>
+      </span>
+      <span class="party-chat__text">{{ message.text }}</span>
+    </li>
+    } @empty {
+    <li class="party-chat__empty">Nenhuma mensagem ainda. Diga oi!</li>
+    }
+  </ol>
+
+  @if (error()) {
+  <p class="party-chat__error" role="alert">{{ error() }}</p>
+  }
+
+  <form class="party-chat__form" (submit)="send($event)">
+    <input class="party-chat__input" type="text" placeholder="Mensagem" aria-label="Escrever mensagem"
+      autocomplete="off" [attr.maxlength]="maxLength" [value]="draft()" (input)="draft.set($any($event.target).value)" />
+    <button type="submit" class="party-chat__send" [disabled]="!canSend()" aria-label="Enviar mensagem">
+      <i class="bi bi-send-fill" aria-hidden="true"></i>
+    </button>
+  </form>
+</section>

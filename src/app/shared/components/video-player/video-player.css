@@ -538,3 +538,14 @@
 @media (prefers-reduced-motion: reduce) {
   .vp__big-play, .vp__big-btn, .vp__btn, .vp__volume-bar, .vp__menu, .vp__spinner-inner, .vp__next-card { animation: none; transition: none; }
 }
+
+/* Convidado do Assistir Junto: quem controla é o anfitrião */
+.vp--locked .vp__btn--transport,
+.vp--locked .vp__big-play {
+  display: none;
+}
+
+.vp--locked .vp__progress {
+  pointer-events: none;
+  cursor: default;
+}

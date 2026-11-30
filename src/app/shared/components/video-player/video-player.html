@@ -2,6 +2,7 @@
   class="vp"
   [class.vp--fullscreen]="isFullscreen()"
   [class.vp--buffering]="isBuffering()"
+  [class.vp--locked]="controlsLocked()"
   tabindex="0"
   (mousemove)="onMouseMove()"
   (touchstart)="onTouchStart()"
@@ -73,14 +74,14 @@
 
     <div class="vp__row">
       <div class="vp__group">
-        <button type="button" class="vp__btn" (click)="togglePlay($event)" [attr.aria-label]="videoState() === 'playing' ? 'Pausar' : 'Reproduzir'">
+        <button type="button" class="vp__btn vp__btn--transport" (click)="togglePlay($event)" [attr.aria-label]="videoState() === 'playing' ? 'Pausar' : 'Reproduzir'">
           <i class="bi" [class.bi-play-fill]="videoState() !== 'playing'" [class.bi-pause-fill]="videoState() === 'playing'"></i>
         </button>
         @if (!isLive()) {
-          <button type="button" class="vp__btn" (click)="seekBackward()" aria-label="Retroceder 10s">
+          <button type="button" class="vp__btn vp__btn--transport" (click)="seekBackward()" aria-label="Retroceder 10s">
             <i class="bi bi-arrow-counterclockwise"></i>
           </button>
-          <button type="button" class="vp__btn" (click)="seekForward()" aria-label="Avançar 10s">
+          <button type="button" class="vp__btn vp__btn--transport" (click)="seekForward()" aria-label="Avançar 10s">
             <i class="bi bi-arrow-clockwise"></i>
           </button>
         }
@@ -166,7 +167,7 @@
         }
 
         @if (!isLive()) {
-          <button type="button" class="vp__btn vp__btn--rate" (click)="loopRates()">
+          <button type="button" class="vp__btn vp__btn--rate vp__btn--transport" (click)="loopRates()">
             <i class="bi bi-speedometer2"></i>
             <span>{{ playbackRate() === 1 ? '1x' : playbackRate() + 'x' }}</span>
           </button>
@@ -178,4 +179,7 @@
       </div>
     </div>
   </div>
+
+  <!-- Conteúdo extra sobre o vídeo (ex.: painel do Assistir Junto); fica dentro da tela cheia -->
+  <ng-content select="[playerOverlay]" />
 </div>

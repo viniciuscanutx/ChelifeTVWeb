@@ -1,5 +1,5 @@
-import { Component, OnDestroy, computed, effect, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subscription, catchError, finalize, firstValueFrom, map, of, switchMap } from 'rxjs';
 import { preloadImage } from '../../utils/preload-image';
 import { MediaItem } from '../../shared/components/media-card/media-card';
@@ -28,6 +28,10 @@ import { CompanyLogos } from './components/company-logos/company-logos';
 import { TrailerList } from './components/trailer-list/trailer-list';
 import { CollectionRail } from './components/collection-rail/collection-rail';
 import { PosterRail } from '../../shared/components/poster-rail/poster-rail';
+import { WatchPartyService } from '../../shared/services/watch-party.service';
+import { FriendsSidebarService } from '../../shared/services/friends-sidebar.service';
+import { PartyRoom } from '../../shared/models/watch-party.model';
+import { WatchPartyPanel } from './components/watch-party-panel/watch-party-panel';
 
 const LONG_SYNOPSIS_CHARS = 260;
 const AUDIO_OPTIONS: FilterOption[] = [
@@ -36,6 +40,12 @@ const AUDIO_OPTIONS: FilterOption[] = [
 ];
 
 const PROGRESS_SAVE_INTERVAL_MS = 15000;
+// Anfitrião manda a posição a cada 5 s enquanto toca
+const PARTY_HEARTBEAT_MS = 5000;
+
+function toPartyMediaKey(season: number | null, episodeId: string | null, audio: string): string {
+  return `${season ?? ''}|${episodeId ?? ''}|${audio}`;
+}
 const PROGRESS_MIN_CURRENT_TIME = 5;
 // A partir daqui o episódio conta como assistido
 const EPISODE_FINISHED_RATIO = 0.95;
@@ -126,7 +136,7 @@ const PARENTAL_BADGES: Record<string, ParentalBadge> = {
 
 @Component({
   selector: 'app-watch',
-  imports: [RouterLink, VideoPlayerModal, FavoriteButton, CreditsList, CompanyLogos, TrailerList, CollectionRail, PosterRail, DragScrollDirective, LoadingSpinner, SelectComponent],
+  imports: [RouterLink, VideoPlayerModal, FavoriteButton, CreditsList, CompanyLogos, TrailerList, CollectionRail, PosterRail, DragScrollDirective, LoadingSpinner, SelectComponent, WatchPartyPanel],
   templateUrl: './watch.html',
   styleUrls: ['./watch.css', './watch-episodes.css', './watch-motion.css'],
   host: { '[style.--watch-tint]': 'tint()' },
@@ -138,6 +148,29 @@ export class Watch implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(ContentApiService);
   private readonly watchProgress = inject(WatchProgressService);
+  private readonly router = inject(Router);
+  readonly party = inject(WatchPartyService);
+  private readonly friendsSidebar = inject(FriendsSidebarService);
+
+  // Assistir Junto: sala do link (?party=) e estado do convite nesta tela
+  readonly partyId = signal<string | null>(null);
+  readonly partyRoom = computed<PartyRoom | null>(() => {
+    const room = this.party.room();
+    return room && room.id === this.partyId() ? room : null;
+  });
+  readonly partyInvite = computed(() => this.party.invites().find((invite) => invite.roomId === this.partyId()) ?? null);
+  readonly partyClosedReason = computed(() => (this.partyId() && !this.partyRoom() ? this.party.closedReason() : null));
+  readonly showPartyJoin = computed(() => !!this.partyId() && !this.partyRoom() && !this.partyClosedReason());
+  readonly partyBusy = signal(false);
+  readonly partyError = signal<string | null>(null);
+  private openedPartyRoomId: string | null = null;
+  private partyReadySent = false;
+  // Episódio e áudio que esta tela está tocando na sala
+  private partyMediaKey: string | null = null;
+  private hostPlaying = false;
+  private lastHeartbeatAt = 0;
+  readonly isPartyGuest = computed(() => !!this.partyRoom() && !this.party.isHost());
+  readonly partySyncTarget = computed(() => (this.isPartyGuest() ? this.party.playbackSync() : null));
 
   private lastPlayback: { currentTime: number; duration: number } | null = null;
   private lastProgressSaveAt = 0;
@@ -415,6 +448,8 @@ export class Watch implements OnDestroy {
     if (mode === 'dub' && !this.hasDubbedVersion()) return;
     if (this.selectedAudio() === mode) return;
     this.selectedAudio.set(mode);
+    const current = this.activeEpisode();
+    this.syncHostPartyMedia(current ? current.season ?? this.selectedSeason() : null, current?.id ?? null);
 
     const item = this.item();
     if (item?.type === 'series') {
@@ -435,7 +470,7 @@ export class Watch implements OnDestroy {
     if (!item) return;
 
     const progress = this.watchProgress.getItemProgress(item.id);
-    if (progress && progress.currentTime > 0 && progress.progressPercentage < 100) {
+    if (progress && progress.currentTime > 0 && progress.progressPercentage < 100 && !this.partyRoom()) {
       this.savedStartTime.set(progress.currentTime);
     } else {
       this.savedStartTime.set(0);
@@ -493,9 +528,141 @@ export class Watch implements OnDestroy {
   closePlayer(): void {
     this.flushProgress();
     this.playerOpen.set(false);
+    if (this.partyRoom()) void this.leaveParty();
+  }
+
+  // Cria a sala com o título atual e abre os amigos para convidar
+  async startParty(): Promise<void> {
+    const item = this.item();
+    if (!item || this.partyBusy()) return;
+    this.partyBusy.set(true);
+    this.partyError.set(null);
+    try {
+      const resume = item.type === 'series' ? this.resumeProgress() : null;
+      const episode = this.activeEpisode();
+      const room = await this.party.createRoom({
+        contentType: item.type,
+        contentId: item.id,
+        title: item.title,
+        poster: item.poster || null,
+        season: episode?.season ?? resume?.season ?? null,
+        episodeId: episode?.id ?? resume?.episodeId ?? null,
+        audio: this.selectedAudio(),
+      });
+      await this.router.navigate([], { relativeTo: this.route, queryParams: { party: room.id }, replaceUrl: true });
+      this.friendsSidebar.open();
+    } catch (error) {
+      this.partyError.set(error instanceof Error ? error.message : 'Não foi possível criar a sala.');
+    } finally {
+      this.partyBusy.set(false);
+    }
+  }
+
+  // Entrar pelo botão garante o gesto do usuário (navegador bloqueia som sem clique)
+  async joinParty(): Promise<void> {
+    const roomId = this.partyId();
+    if (!roomId || this.partyBusy()) return;
+    this.partyBusy.set(true);
+    this.partyError.set(null);
+    try {
+      const room = await this.party.joinRoom(roomId);
+      if (room.contentId !== this.item()?.id) {
+        await this.router.navigate(['/watch', room.contentType, room.contentId], { queryParams: { party: room.id } });
+      }
+    } catch (error) {
+      this.partyError.set(error instanceof Error ? error.message : 'Não foi possível entrar na sala.');
+    } finally {
+      this.partyBusy.set(false);
+    }
+  }
+
+  dismissPartyNotice(): void {
+    this.party.clearClosedReason();
+    this.partyError.set(null);
+    void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+  }
+
+  onPlayerCanPlay(): void {
+    if (!this.partyRoom() || this.partyReadySent) return;
+    this.partyReadySent = true;
+    void this.party.setReady(true);
+  }
+
+  // Anfitrião: play/pause/seek do usuário vira comando da sala
+  onPlayerUserControl(control: { state: 'playing' | 'paused'; position: number }): void {
+    if (!this.partyRoom() || !this.party.isHost()) return;
+    this.hostPlaying = control.state === 'playing';
+    this.lastHeartbeatAt = Date.now();
+    void this.party.updatePlayback(control.state, control.position);
+  }
+
+  // Anfitrião trocou de episódio ou de áudio: a sala recarrega pausada no início
+  private syncHostPartyMedia(season: number | null, episodeId: string | null): void {
+    if (!this.partyRoom() || !this.party.isHost()) return;
+    const key = toPartyMediaKey(season, episodeId, this.selectedAudio());
+    if (key === this.partyMediaKey) return;
+    this.partyMediaKey = key;
+    this.partyReadySent = false;
+    this.hostPlaying = false;
+    void this.party.changeMedia(season, episodeId, this.selectedAudio());
+  }
+
+  // Convidado segue o episódio e o áudio que o anfitrião escolheu
+  private followPartyMedia(room: PartyRoom): void {
+    const item = this.item();
+    if (!item || item.id !== room.contentId) return;
+    this.partyMediaKey = toPartyMediaKey(room.season, room.episodeId, room.audio);
+    this.partyReadySent = false;
+    const audioAvailable = room.audio === 'sub' ? this.hasSubtitledVersion() : this.hasDubbedVersion();
+    if (audioAvailable) this.selectedAudio.set(room.audio);
+
+    if (item.type !== 'series') {
+      this.openPlayer();
+      return;
+    }
+    const episode = room.episodeId ? this.episodes().find((ep) => ep.id === room.episodeId) : null;
+    if (episode) {
+      this.playEpisode(episode);
+      return;
+    }
+    this.targetEpisodeId.set(room.episodeId);
+    this.autoPlayRequested.set(true);
+    void this.loadEpisodes(item.id, room.season ?? 1);
+  }
+
+  private async leaveParty(): Promise<void> {
+    this.openedPartyRoomId = null;
+    this.partyMediaKey = null;
+    this.hostPlaying = false;
+    await this.party.leaveRoom();
+    this.playerOpen.set(false);
+    await this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
+  }
+
+  // Abre o player pausado no episódio e no áudio da sala
+  private openPartyPlayer(room: PartyRoom): void {
+    const item = this.item();
+    if (!item || item.id !== room.contentId) return;
+    this.openedPartyRoomId = room.id;
+    this.partyReadySent = false;
+    this.partyMediaKey = toPartyMediaKey(room.season, room.episodeId, room.audio);
+    this.hostPlaying = room.playback.state === 'playing';
+
+    const audioAvailable = room.audio === 'sub' ? this.hasSubtitledVersion() : this.hasDubbedVersion();
+    if (audioAvailable) this.selectedAudio.set(room.audio);
+
+    if (item.type === 'series') {
+      // Recarrega a temporada da sala: a lista na tela pode ser de outra temporada ou de outro título
+      this.targetEpisodeId.set(room.episodeId);
+      this.autoPlayRequested.set(true);
+      void this.loadEpisodes(item.id, room.season ?? 1);
+      return;
+    }
+    this.openPlayer();
   }
 
   ngOnDestroy(): void {
+    if (this.partyRoom()) void this.party.leaveRoom();
     this.flushProgress();
     this.episodesSubscription?.unsubscribe();
     this.seasonDetailsSubscription?.unsubscribe();
@@ -504,6 +671,7 @@ export class Watch implements OnDestroy {
   onTimeUpdate(evt: { currentTime: number; duration: number }): void {
     if (evt.duration <= 0) return;
     this.lastPlayback = evt;
+    this.sendPartyHeartbeat(evt.currentTime);
 
     if (evt.currentTime < PROGRESS_MIN_CURRENT_TIME) return;
     if (Date.now() - this.lastProgressSaveAt < PROGRESS_SAVE_INTERVAL_MS) return;
@@ -511,7 +679,18 @@ export class Watch implements OnDestroy {
     this.saveProgress(evt.currentTime, evt.duration);
   }
 
+  private sendPartyHeartbeat(currentTime: number): void {
+    if (!this.hostPlaying || !this.partyRoom() || !this.party.isHost()) return;
+    if (Date.now() - this.lastHeartbeatAt < PARTY_HEARTBEAT_MS) return;
+    this.lastHeartbeatAt = Date.now();
+    void this.party.updatePlayback('playing', currentTime);
+  }
+
   onVideoEnded(): void {
+    if (this.hostPlaying && this.partyRoom() && this.party.isHost()) {
+      this.hostPlaying = false;
+      void this.party.updatePlayback('paused', this.lastPlayback?.duration ?? 0);
+    }
     const item = this.item();
     if (!item) return;
     if (item.type === 'series') {
@@ -644,7 +823,7 @@ export class Watch implements OnDestroy {
     const item = this.item();
     if (item) {
       const progress = this.watchProgress.getItemProgress(item.id);
-      if (progress && progress.episodeId === ep.id && progress.currentTime > 0) {
+      if (progress && progress.episodeId === ep.id && progress.currentTime > 0 && !this.partyRoom()) {
         this.savedStartTime.set(progress.currentTime);
       } else {
         this.savedStartTime.set(0);
@@ -652,6 +831,7 @@ export class Watch implements OnDestroy {
     }
     this.activeEpisode.set(ep);
     this.loadEpisodeVideo(ep, true);
+    this.syncHostPartyMedia(ep.season ?? this.selectedSeason(), ep.id);
   }
 
   private loadEpisodeVideo(ep: EpisodeItem, openPlayerWhenDone = false): void {
@@ -722,12 +902,30 @@ export class Watch implements OnDestroy {
       this.activeEpisode.set(null);
     });
 
+    // Sala da página pronta (título e episódios carregados): abre o player uma vez por sala
+    effect(() => {
+      const room = this.partyRoom();
+      const titleReady = !this.loading() && this.item()?.id === room?.contentId;
+      if (!room || !titleReady || this.openedPartyRoomId === room.id) return;
+      untracked(() => this.openPartyPlayer(room));
+    });
+
+    // Convidado: anfitrião trocou episódio ou áudio
+    effect(() => {
+      const room = this.partyRoom();
+      if (!room || this.party.isHost() || this.openedPartyRoomId !== room.id) return;
+      if (toPartyMediaKey(room.season, room.episodeId, room.audio) === this.partyMediaKey) return;
+      untracked(() => this.followPartyMedia(room));
+    });
+
     // Sem o parâmetro limpa o valor, senão vaza para o próximo título aberto
     this.route.queryParamMap.subscribe((qParams) => {
       if (qParams.get('autoplay') === 'true') {
         this.autoPlayRequested.set(true);
       }
       this.targetEpisodeId.set(qParams.get('episodeId'));
+      this.partyId.set(qParams.get('party'));
+      this.partyError.set(null);
       const season = Number(qParams.get('season')) || null;
       this.targetSeason.set(season);
       if (season) this.selectedSeason.set(season);

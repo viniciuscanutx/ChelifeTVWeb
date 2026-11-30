@@ -17,7 +17,7 @@
             [streamFormat]="streamFormat()"
             [sources]="sources()"
             [poster]="poster()"
-            [autoplay]="true"
+            [autoplay]="autoplay()"
             [startTime]="startTime()"
             [hasNextEpisode]="hasNextEpisode()"
             [nextEpisodeLabel]="nextEpisodeLabel()"
@@ -27,7 +27,15 @@
             (timeUpdate)="timeUpdate.emit($event)"
             (nextEpisode)="nextEpisode.emit()"
             (ended)="ended.emit()"
-          />
+            (canPlay)="canPlay.emit()"
+            [controlsLocked]="controlsLocked()"
+            [syncTarget]="syncTarget()"
+            (userControl)="userControl.emit($event)"
+          >
+            <ng-container ngProjectAs="[playerOverlay]">
+              <ng-content select="[playerOverlay]" />
+            </ng-container>
+          </app-video-player>
         } @else {
           <div class="vpm__loading" role="status" aria-live="polite">
             <!-- Banner atrás do spinner enquanto o link é resolvido (igual ao poster do player) -->

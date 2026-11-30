@@ -1,0 +1,161 @@
+@if (sidebar.isOpen()) {
+<div class="friends-backdrop" (click)="close()" aria-hidden="true"></div>
+<aside class="friends-sidebar" #panel role="dialog" aria-modal="true" aria-labelledby="friends-title"
+  (keydown)="onKeydown($event)">
+  <header class="friends-sidebar__header">
+    <h2 id="friends-title">Amigos</h2>
+    <button type="button" class="friends-icon-btn" (click)="close()" aria-label="Fechar amigos">
+      <i class="bi bi-x-lg" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <div class="friends-sidebar__body">
+    <section class="friends-section" aria-label="Buscar pessoas">
+      <label class="friends-search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input #searchInput type="search" placeholder="Buscar pessoas pelo nome" aria-label="Buscar pessoas pelo nome"
+          autocomplete="off" maxlength="100" [value]="searchTerm()" (input)="onSearchInput($any($event.target).value)" />
+      </label>
+
+      @if (showSearchHint()) {
+      <p class="friends-hint">Digite pelo menos 2 letras.</p>
+      } @else if (searching()) {
+      <p class="friends-hint" role="status">Buscando...</p>
+      } @else if (searchError()) {
+      <p class="friends-error" role="alert">{{ searchError() }}</p>
+      } @else if (canSearch() && results().length === 0) {
+      <p class="friends-hint">Ninguém encontrado com esse nome.</p>
+      }
+
+      @if (canSearch() && !searching() && results().length > 0) {
+      <ul class="friends-list" aria-label="Resultados da busca">
+        @for (person of results(); track person.id) {
+        <li class="friend-row">
+          <ng-container *ngTemplateOutlet="identity; context: { $implicit: person }" />
+          <div class="friend-row__actions">
+            @switch (person.relation) {
+            @case ('none') {
+            <button type="button" class="friends-btn friends-btn--primary" [disabled]="isBusy(person.id)"
+              (click)="sendRequest(person.id)" [attr.aria-label]="'Adicionar ' + person.name">
+              <i class="bi bi-person-plus" aria-hidden="true"></i> Adicionar
+            </button>
+            }
+            @case ('incoming') {
+            <button type="button" class="friends-btn friends-btn--primary" [disabled]="isBusy(person.id)"
+              (click)="acceptRequest(person.id)" [attr.aria-label]="'Aceitar pedido de ' + person.name">Aceitar</button>
+            }
+            @case ('outgoing') {
+            <button type="button" class="friends-btn" [disabled]="isBusy(person.id)" (click)="deleteRequest(person.id)"
+              [attr.aria-label]="'Cancelar pedido para ' + person.name">Cancelar pedido</button>
+            }
+            @case ('friend') {
+            <span class="friends-tag">Amigo</span>
+            }
+            }
+          </div>
+        </li>
+        }
+      </ul>
+      }
+    </section>
+
+    @if (actionError()) {
+    <p class="friends-error" role="alert">{{ actionError() }}</p>
+    }
+
+    @if (loading()) {
+    <p class="friends-hint" role="status">Carregando amigos...</p>
+    } @else if (loadError()) {
+    <div class="friends-section">
+      <p class="friends-error" role="alert">{{ loadError() }}</p>
+      <button type="button" class="friends-btn" (click)="loadFriends()">Tentar novamente</button>
+    </div>
+    } @else if (list(); as data) {
+    @if (data.incoming.length > 0) {
+    <section class="friends-section" aria-labelledby="friends-incoming-title">
+      <h3 id="friends-incoming-title" class="friends-section__title">Pedidos recebidos ({{ data.incoming.length }})</h3>
+      <ul class="friends-list">
+        @for (person of data.incoming; track person.id) {
+        <li class="friend-row">
+          <ng-container *ngTemplateOutlet="identity; context: { $implicit: person }" />
+          <div class="friend-row__actions">
+            <button type="button" class="friends-btn friends-btn--primary" [disabled]="isBusy(person.id)"
+              (click)="acceptRequest(person.id)" [attr.aria-label]="'Aceitar pedido de ' + person.name">Aceitar</button>
+            <button type="button" class="friends-btn" [disabled]="isBusy(person.id)" (click)="deleteRequest(person.id)"
+              [attr.aria-label]="'Recusar pedido de ' + person.name">Recusar</button>
+          </div>
+        </li>
+        }
+      </ul>
+    </section>
+    }
+
+    <section class="friends-section" aria-labelledby="friends-list-title">
+      <h3 id="friends-list-title" class="friends-section__title">Amigos ({{ data.friends.length }})</h3>
+      @if (data.friends.length === 0) {
+      <p class="friends-hint">Você ainda não tem amigos. Busque pelo nome acima para mandar um pedido.</p>
+      } @else {
+      <ul class="friends-list">
+        @for (person of data.friends; track person.id) {
+        <li class="friend-row">
+          <ng-container *ngTemplateOutlet="identity; context: { $implicit: person }" />
+          <div class="friend-row__actions">
+            @if (confirmRemoveId() === person.id) {
+            <span class="friends-confirm" role="group" [attr.aria-label]="'Remover ' + person.name + ' dos amigos?'">
+              <button type="button" class="friends-btn friends-btn--danger" [disabled]="isBusy(person.id)"
+                (click)="confirmRemove(person.id)">Remover</button>
+              <button type="button" class="friends-btn" (click)="cancelRemove()">Voltar</button>
+            </span>
+            } @else {
+            @if (isInvited(person.id)) {
+            <span class="friends-tag" role="status">Convidado</span>
+            } @else {
+            <button type="button" class="friends-btn friends-btn--primary" [disabled]="isBusy(person.id)"
+              (click)="invite(person)" [attr.aria-label]="'Convidar ' + person.name + ' para assistir junto'">
+              <i class="bi bi-play-fill" aria-hidden="true"></i> Convidar
+            </button>
+            }
+            <button type="button" class="friends-icon-btn" [disabled]="isBusy(person.id)" (click)="askRemove(person.id)"
+              [attr.aria-label]="'Remover ' + person.name + ' dos amigos'" title="Remover amigo">
+              <i class="bi bi-person-dash" aria-hidden="true"></i>
+            </button>
+            }
+          </div>
+        </li>
+        }
+      </ul>
+      }
+    </section>
+
+    @if (data.outgoing.length > 0) {
+    <section class="friends-section" aria-labelledby="friends-outgoing-title">
+      <h3 id="friends-outgoing-title" class="friends-section__title">Pedidos enviados ({{ data.outgoing.length }})</h3>
+      <ul class="friends-list">
+        @for (person of data.outgoing; track person.id) {
+        <li class="friend-row">
+          <ng-container *ngTemplateOutlet="identity; context: { $implicit: person }" />
+          <div class="friend-row__actions">
+            <button type="button" class="friends-btn" [disabled]="isBusy(person.id)" (click)="deleteRequest(person.id)"
+              [attr.aria-label]="'Cancelar pedido para ' + person.name">Cancelar</button>
+          </div>
+        </li>
+        }
+      </ul>
+    </section>
+    }
+    }
+  </div>
+</aside>
+}
+
+<ng-template #identity let-person>
+  <span class="friend-row__avatar">
+    <app-profile-avatar [url]="person.avatarUrl" [giphyId]="person.avatarGiphyId" [name]="person.name" />
+  </span>
+  <span class="friend-row__text">
+    <span class="friend-row__name">{{ person.name }}</span>
+    @if (person.selectedBadge) {
+    <app-profile-badge [badge]="person.selectedBadge" />
+    }
+  </span>
+</ng-template>

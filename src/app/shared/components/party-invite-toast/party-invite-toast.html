@@ -1,0 +1,27 @@
+<div class="toast-region" aria-live="polite">
+  @if (invite(); as current) {
+  <section class="party-toast" role="dialog" aria-labelledby="party-toast-title" aria-describedby="party-toast-desc">
+    <span class="party-toast__avatar">
+      <app-profile-avatar [url]="current.hostAvatarUrl" [giphyId]="current.hostAvatarGiphyId" [name]="current.hostName" />
+    </span>
+    <div class="party-toast__body">
+      <p id="party-toast-title" class="party-toast__title">{{ current.hostName }} te chamou para assistir junto</p>
+      <p id="party-toast-desc" class="party-toast__content">
+        <i class="bi" [class.bi-film]="current.contentType === 'movie'" [class.bi-tv]="current.contentType === 'series'"
+          aria-hidden="true"></i>
+        {{ current.title }}
+      </p>
+      @if (error()) {
+      <p class="party-toast__error" role="alert">{{ error() }}</p>
+      }
+      <div class="party-toast__actions">
+        <button type="button" class="party-toast__btn party-toast__btn--primary" [disabled]="joining()"
+          (click)="accept(current)">
+          <i class="bi bi-play-fill" aria-hidden="true"></i> {{ joining() ? 'Entrando...' : 'Entrar' }}
+        </button>
+        <button type="button" class="party-toast__btn" [disabled]="joining()" (click)="decline(current)">Recusar</button>
+      </div>
+    </div>
+  </section>
+  }
+</div>

@@ -1,0 +1,130 @@
+.party-chat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.party-chat__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 200px;
+  margin: 0;
+  padding: 0 2px 0 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+
+.party-chat__message {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 90%;
+  padding: 7px 10px;
+  border-radius: 12px 12px 12px 4px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.party-chat__message.is-mine {
+  align-self: flex-end;
+  border-radius: 12px 12px 4px 12px;
+  background: rgba(155, 104, 255, 0.28);
+}
+
+.party-chat__meta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.party-chat__name {
+  overflow: hidden;
+  color: #d6bbff;
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.party-chat__time {
+  color: var(--color-text-muted);
+  font-size: 11px;
+}
+
+.party-chat__text {
+  font-size: 13px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.party-chat__empty {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.party-chat__error {
+  margin: 0;
+  color: #ff8a8a;
+  font-size: 12px;
+}
+
+.party-chat__form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.party-chat__form:focus-within {
+  border-color: var(--color-accent);
+}
+
+.party-chat__input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 13px;
+  outline: none;
+}
+
+.party-chat__input::placeholder {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.party-chat__send {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.party-chat__send:disabled {
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.5);
+  cursor: default;
+}
+
+.party-chat__send:focus-visible {
+  outline: 2px solid #d6bbff;
+  outline-offset: 2px;
+}

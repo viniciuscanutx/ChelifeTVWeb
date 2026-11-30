@@ -1,0 +1,61 @@
+@if (party.room(); as room) {
+<!-- Teclas aqui não chegam no atalho de espaço/setas do player -->
+<aside class="party-panel" [class.is-collapsed]="collapsed()" aria-labelledby="party-panel-title"
+  (keydown)="$event.stopPropagation()" (click)="$event.stopPropagation()">
+  <header class="party-panel__header">
+    <button type="button" class="party-panel__toggle" (click)="toggleCollapsed()" [attr.aria-expanded]="!collapsed()"
+      aria-controls="party-panel-body">
+      <i class="bi bi-people-fill" aria-hidden="true"></i>
+      <span id="party-panel-title">Assistindo junto</span>
+      @if (unreadChat() > 0) {
+      <span class="party-panel__unread" [attr.aria-label]="unreadChat() + ' mensagens novas'">
+        <i class="bi bi-chat-dots-fill" aria-hidden="true"></i> {{ unreadChat() }}
+      </span>
+      }
+      <span class="party-panel__count" [attr.aria-label]="members().length + ' pessoas na sala'">{{ members().length }}</span>
+      <i class="bi" [class.bi-chevron-up]="!collapsed()" [class.bi-chevron-down]="collapsed()" aria-hidden="true"></i>
+    </button>
+  </header>
+
+  <div id="party-panel-body" class="party-panel__body" [hidden]="collapsed()">
+    <p class="party-panel__status" role="status">{{ statusLabel() }}</p>
+
+    <ul class="party-panel__members" aria-label="Pessoas na sala">
+      @for (member of members(); track member.id) {
+      <li class="party-member" [class.is-offline]="!member.online">
+        <span class="party-member__avatar">
+          <app-profile-avatar [url]="member.avatarUrl" [giphyId]="member.avatarGiphyId" [name]="member.name" />
+        </span>
+        <span class="party-member__name">{{ member.name }}</span>
+        @if (member.isHost) {
+        <span class="party-member__tag">Anfitrião</span>
+        } @else if (!member.online) {
+        <span class="party-member__state">Reconectando</span>
+        } @else if (member.ready) {
+        <span class="party-member__state is-ready"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> Pronto</span>
+        } @else {
+        <span class="party-member__state">Carregando</span>
+        }
+      </li>
+      }
+    </ul>
+
+    <div class="party-panel__actions">
+      @if (party.isHost()) {
+      <button type="button" class="party-panel__btn" (click)="inviteFriends()">
+        <i class="bi bi-person-plus" aria-hidden="true"></i> Convidar
+      </button>
+      }
+      <button type="button" class="party-panel__btn" (click)="copyLink()">
+        <i class="bi" [class.bi-link-45deg]="!copied()" [class.bi-check2]="copied()" aria-hidden="true"></i>
+        {{ copied() ? 'Copiado' : 'Copiar link' }}
+      </button>
+      <button type="button" class="party-panel__btn party-panel__btn--danger" (click)="leave.emit()">
+        <i class="bi bi-box-arrow-right" aria-hidden="true"></i> {{ party.isHost() ? 'Encerrar' : 'Sair' }}
+      </button>
+    </div>
+
+    <app-watch-party-chat />
+  </div>
+</aside>
+}
