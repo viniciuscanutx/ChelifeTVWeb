@@ -151,6 +151,95 @@
   color: rgba(255, 255, 255, 0.6);
 }
 
+/* ===== Card horizontal: imagem de fundo + logo do título, sem texto embaixo ===== */
+.poster-item--landscape {
+  flex-basis: 320px;
+}
+
+.landscape-card {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  text-decoration: none;
+  transition: box-shadow 0.25s ease;
+}
+
+.landscape-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+}
+
+/* Degradê de baixo para o logo e a nota terem leitura em qualquer imagem */
+.landscape-card::after {
+  content: '';
+  position: absolute;
+  inset: 35% 0 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.8), transparent);
+  pointer-events: none;
+}
+
+.landscape-card__logo,
+.landscape-card__title,
+.landscape-card__rating {
+  position: absolute;
+  z-index: 1;
+}
+
+.landscape-card__logo {
+  left: 14px;
+  bottom: 12px;
+  max-width: 55%;
+  max-height: 42%;
+  object-fit: contain;
+  object-position: left bottom;
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.6));
+  -webkit-user-drag: none;
+}
+
+.landscape-card__title {
+  left: 14px;
+  right: 64px;
+  bottom: 12px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.landscape-card__rating {
+  right: 12px;
+  bottom: 12px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.landscape-card__rating i {
+  color: #f5c518;
+  font-size: 12px;
+}
+
+.landscape-card:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .poster-item:hover .landscape-card {
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+  }
+}
+
 /* ===== Card de prévia no hover ===== */
 .hover-card {
   position: fixed;
@@ -264,6 +353,7 @@
 @media (prefers-reduced-motion: reduce) {
   .poster-item,
   .poster-card__image,
+  .landscape-card,
   .hover-card {
     transition: none;
     animation: none;
@@ -277,6 +367,14 @@
 
   .poster-item {
     flex-basis: 140px;
+  }
+
+  .poster-item--landscape {
+    flex-basis: 240px;
+  }
+
+  .landscape-card__title {
+    font-size: 15px;
   }
 
   .poster-card__title {

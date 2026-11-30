@@ -1,8 +1,9 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, input, signal, viewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, inject, input, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MediaItem } from '../media-card/media-card';
 import { FavoriteButton } from '../favorite-button/favorite-button';
 import { DragScrollDirective } from '../../directives/drag-scroll.directive';
+import { ContentApiService } from '../../data/content-api.service';
 import { tmdbImage } from '../../data/tmdb-image';
 
 const HOVER_OPEN_DELAY_MS = 450;
@@ -19,7 +20,7 @@ interface HoverCard {
   top: number;
 }
 
-// Trilho de pôsteres com nota e ano; opcionalmente ranking "#N Hoje", setas e card no hover
+// Trilho de pôsteres com nota e ano (ou cards horizontais com logo); opcionalmente ranking "#N Hoje", setas e card no hover
 @Component({
   selector: 'app-poster-rail',
   imports: [RouterLink, DragScrollDirective, FavoriteButton],
@@ -34,7 +35,11 @@ export class PosterRail implements AfterViewInit, OnDestroy {
   readonly ranked = input(false);
   readonly showArrows = input(false);
   readonly hoverPreview = input(false);
+  // Cards 16:9 com a imagem de fundo e o logo do título, no lugar do pôster vertical
+  readonly landscape = input(false);
 
+  private readonly api = inject(ContentApiService);
+  private readonly failedLogos = signal<ReadonlySet<string>>(new Set());
   protected readonly tmdbImage = tmdbImage;
   private readonly railRef = viewChild<ElementRef<HTMLElement>>('rail');
   readonly canScrollPrev = signal(false);
@@ -42,6 +47,17 @@ export class PosterRail implements AfterViewInit, OnDestroy {
   readonly hoverCard = signal<HoverCard | null>(null);
   private openTimer: ReturnType<typeof setTimeout> | null = null;
   private closeTimer: ReturnType<typeof setTimeout> | null = null;
+
+  logoOf(item: MediaItem): string | null {
+    if (this.failedLogos().has(item.id)) return null;
+    const url = this.api.resolveMediaUrl(item.logoUrl);
+    return url ? tmdbImage(url, 'w500') : null;
+  }
+
+  // Logo quebrado cai no nome em texto
+  onLogoError(item: MediaItem): void {
+    this.failedLogos.update((failed) => new Set([...failed, item.id]));
+  }
 
   updateScrollState(): void {
     const el = this.railRef()?.nativeElement;

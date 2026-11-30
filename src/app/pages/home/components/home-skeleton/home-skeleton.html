@@ -27,7 +27,7 @@
   </div>
 
   <div class="rails-skeleton" aria-hidden="true">
-    @for (rail of rails; track rail) {
+    @for (rail of rails; track rail.id) {
     <div class="rail-skeleton">
       <div class="rail-skeleton__header">
         <span class="skeleton-block rail-skeleton__title"></span>
@@ -35,11 +35,15 @@
       </div>
       <div class="rail-skeleton__track">
         @for (poster of posters; track poster) {
+        @if (rail.landscape) {
+        <span class="skeleton-block rail-skeleton__landscape"></span>
+        } @else {
         <div class="rail-skeleton__item">
           <span class="skeleton-block skeleton-poster rail-skeleton__poster"></span>
           <span class="skeleton-block rail-skeleton__name"></span>
           <span class="skeleton-block rail-skeleton__year"></span>
         </div>
+        }
         }
       </div>
     </div>

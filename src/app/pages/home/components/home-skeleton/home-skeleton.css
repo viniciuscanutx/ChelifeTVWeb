@@ -178,6 +178,12 @@
   margin-bottom: 4px;
 }
 
+/* Card horizontal das categorias (mesmo 16:9 do poster-rail landscape) */
+.rail-skeleton__landscape {
+  flex: 0 0 320px;
+  aspect-ratio: 16 / 9;
+}
+
 .rail-skeleton__name {
   width: 78%;
   height: 18px;
@@ -250,6 +256,10 @@
 
   .rail-skeleton__item {
     flex-basis: 140px;
+  }
+
+  .rail-skeleton__landscape {
+    flex-basis: 240px;
   }
 
   .rail-skeleton__name {

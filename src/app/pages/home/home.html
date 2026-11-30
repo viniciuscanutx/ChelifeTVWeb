@@ -69,12 +69,12 @@
 
     @for (rail of categoryRails(); track rail.title; let idx = $index) {
     <app-poster-rail [heading]="rail.title" [headingId]="'category-rail-' + idx" [items]="rail.items"
-      [showArrows]="true" [hoverPreview]="true" />
+      [showArrows]="true" [hoverPreview]="true" [landscape]="true" />
     }
 
     @if (topRated().length > 0) {
     <app-poster-rail heading="Mais Bem Avaliados (IMDb)" headingId="top-rated-heading" [items]="topRated()"
-      [showArrows]="true" [hoverPreview]="true" />
+      [showArrows]="true" [hoverPreview]="true" [landscape]="true" />
     }
   </div>
 </main>

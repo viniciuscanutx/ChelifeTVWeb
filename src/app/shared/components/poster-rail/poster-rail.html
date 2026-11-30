@@ -19,7 +19,22 @@
 
   <ul class="poster-rail" #rail appDragScroll (scroll)="updateScrollState(); closeHoverCard()">
     @for (item of items(); track item.type + item.id; let idx = $index) {
-    <li class="poster-item" (mouseenter)="onItemEnter(item, $event)" (mouseleave)="onItemLeave()">
+    <li class="poster-item" [class.poster-item--landscape]="landscape()" (mouseenter)="onItemEnter(item, $event)"
+      (mouseleave)="onItemLeave()">
+      @if (landscape()) {
+      <a class="landscape-card" [routerLink]="['/watch', item.type, item.id]" [attr.aria-label]="'Abrir ' + item.title">
+        <img class="landscape-card__image" [src]="tmdbImage(item.backdrop || item.poster, 'w780')" alt="" loading="lazy"
+          width="320" height="180" />
+        @if (logoOf(item); as logo) {
+        <img class="landscape-card__logo" [src]="logo" alt="" loading="lazy" (error)="onLogoError(item)" />
+        } @else {
+        <span class="landscape-card__title">{{ item.title }}</span>
+        }
+        @if (item.rating > 0) {
+        <span class="landscape-card__rating"><i class="bi bi-star-fill" aria-hidden="true"></i> {{ item.rating.toFixed(1) }}</span>
+        }
+      </a>
+      } @else {
       <a class="poster-card" [routerLink]="['/watch', item.type, item.id]" [attr.aria-label]="'Abrir ' + item.title">
         <span class="poster-card__image">
           <img [src]="item.poster" [alt]="item.title" loading="lazy" width="208" height="308" />
@@ -35,6 +50,7 @@
         <span class="poster-card__year">{{ item.year }}</span>
         }
       </a>
+      }
     </li>
     }
   </ul>
