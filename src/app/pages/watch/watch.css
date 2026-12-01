@@ -355,7 +355,7 @@
 }
 
 .action-buttons-hero.is-expanded .more-actions {
-  max-width: 180px;
+  max-width: 300px;
   margin-right: 0;
   opacity: 1;
 }
@@ -397,6 +397,21 @@
 .btn-round:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 3px;
+}
+
+.btn-round[aria-pressed='true'] {
+  color: var(--color-accent-hover);
+}
+
+.watched-status {
+  margin: 10px 0 0;
+  color: #ffb4b4;
+  font-size: 14px;
+}
+
+/* Vazio não ocupa espaço sob os botões */
+.watched-status:empty {
+  margin: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

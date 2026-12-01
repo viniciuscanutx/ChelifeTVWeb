@@ -155,6 +155,15 @@
         <div class="more-actions" id="watch-more-actions" [attr.inert]="moreMenuOpen() ? null : ''">
           <app-favorite-button class="more-actions__item" [movieId]="content.id"
             [contentType]="content.type === 'series' ? 'series' : 'movie'" />
+          @if (content.type === 'movie') {
+          <button type="button" class="btn-round more-actions__item" [attr.aria-pressed]="watchedState().movie"
+            [attr.aria-label]="watchedState().movie ? 'Desmarcar como assistido' : 'Marcar como assistido'"
+            [title]="watchedState().movie ? 'Desmarcar como assistido' : 'Marcar como assistido'"
+            (click)="toggleMovieWatched()">
+            <i class="bi" [class.bi-check2-circle]="watchedState().movie" [class.bi-eye]="!watchedState().movie"
+              aria-hidden="true"></i>
+          </button>
+          }
           <button type="button" class="btn-round more-actions__item" aria-label="Assistir junto" title="Assistir junto"
             [disabled]="partyBusy()" (click)="startParty()">
             <i class="bi bi-people-fill" aria-hidden="true"></i>
@@ -171,6 +180,10 @@
         </button>
       </div>
 
+      @if (content.type === 'movie') {
+      <p class="watched-status" role="status" aria-live="polite" aria-atomic="true">{{ watchedError() }}</p>
+      }
+
     </div>
 
   </div>
@@ -184,6 +197,8 @@
         <h2 class="section-title" id="episodes-heading">Temporadas</h2>
         <button type="button" class="seasons-view-toggle" (click)="toggleSeasonPosters()"
           [attr.aria-pressed]="showSeasonPosters()">Pôsteres</button>
+        <app-options-menu label="Mais opções da temporada" [options]="seasonMenuOptions()"
+          [disabled]="seasonMenuDisabled()" (selected)="onSeasonMenuSelected($event)" />
       </div>
 
       <ul class="season-rail" [class.season-rail--compact]="!showSeasonPosters()" appDragScroll>
@@ -203,12 +218,18 @@
         }
       </ul>
       } @else {
-      <h2 class="section-title" id="episodes-heading">{{ seasonCards()[0]?.name ?? 'Temporada 1' }}</h2>
+      <div class="seasons-header seasons-header--single">
+        <h2 class="section-title" id="episodes-heading">{{ seasonCards()[0]?.name ?? 'Temporada 1' }}</h2>
+        <app-options-menu label="Mais opções da temporada" [options]="seasonMenuOptions()"
+          [disabled]="seasonMenuDisabled()" (selected)="onSeasonMenuSelected($event)" />
+      </div>
       }
 
       <div class="episodes-status" role="status" aria-live="polite" aria-atomic="true">
         @if (episodesError(); as errorMessage) {
         <span>{{ errorMessage }}</span>
+        } @else if (watchedError(); as watchedMessage) {
+        <span>{{ watchedMessage }}</span>
         } @else {
         <span class="visually-hidden">{{ episodes().length }} episódios na temporada {{ selectedSeason() }}.</span>
         }
@@ -282,6 +303,12 @@
             <button class="episode-card__action" type="button" (click)="playEpisode(view.episode)"
               [attr.aria-label]="'Reproduzir ' + episodeTag(view.episode, idx) + ': ' + view.episode.title + (isEpisodeWatched(view.episode) ? ', assistido' : '')">
             </button>
+
+            @if (hasWatchableId(view.episode)) {
+            <app-options-menu class="episode-card__menu" [label]="'Mais opções de ' + episodeTag(view.episode, idx)"
+              [options]="isEpisodeWatched(view.episode) ? unmarkWatchedOptions : markWatchedOptions"
+              (selected)="onEpisodeMenuSelected(view.episode, $event)" />
+            }
           </li>
           }
         </ul>

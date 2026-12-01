@@ -10,6 +10,11 @@
   margin: 0;
 }
 
+/* Sem o toggle de pôsteres, o menu vai para a ponta direita */
+.seasons-header--single app-options-menu {
+  margin-left: auto;
+}
+
 .seasons-view-toggle {
   padding: 6px 10px;
   border: 1.5px solid rgba(255, 255, 255, 0.25);
@@ -370,6 +375,14 @@
 .episode-card__action:focus-visible {
   outline: 3px solid #ffffff;
   outline-offset: -3px;
+}
+
+/* Canto superior direito, acima do botão que cobre o card */
+.episode-card__menu {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 3;
 }
 
 /* Episódios da temporada anterior esperam esmaecidos enquanto a nova carrega */

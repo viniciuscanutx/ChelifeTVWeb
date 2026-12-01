@@ -19,6 +19,8 @@ import { capitalizeFirstLetter } from '../../utils/utils';
 import { VideoPlayerModal } from '../../shared/components/video-player-modal/video-player-modal';
 import { WatchProgressService } from '../../shared/services/watch-progress.service';
 import { FavoriteButton } from '../../shared/components/favorite-button/favorite-button';
+import { OptionsMenu, OptionsMenuOption } from '../../shared/components/options-menu/options-menu';
+import { WatchedRequest, WatchedService, WatchedState } from '../../shared/services/watched.service';
 import { CreditsList } from '../../shared/components/credits-list/credits-list';
 import { DragScrollDirective } from '../../shared/directives/drag-scroll.directive';
 import { LoadingSpinner } from '../../shared/components/loading-spinner/loading-spinner';
@@ -42,6 +44,21 @@ function toPartyMediaKey(season: number | null, episodeId: string | null, audio:
   return `${season ?? ''}|${episodeId ?? ''}|${audio}`;
 }
 const PROGRESS_MIN_CURRENT_TIME = 5;
+const WATCHED_ERROR_MESSAGE = 'Não foi possível atualizar. Tente de novo.';
+const WATCHED_ERROR_VISIBLE_MS = 5000;
+const MARK_WATCHED_OPTION: OptionsMenuOption = { id: 'mark', label: 'Marcar como assistido', icon: 'bi-check2-circle' };
+const UNMARK_WATCHED_OPTION: OptionsMenuOption = { id: 'unmark', label: 'Desmarcar como assistido', icon: 'bi-eye-slash' };
+
+interface WatchedView {
+  movie: boolean;
+  episodeIds: ReadonlySet<string>;
+}
+
+const EMPTY_WATCHED: WatchedView = { movie: false, episodeIds: new Set() };
+
+function toWatchedView(state: WatchedState): WatchedView {
+  return { movie: !!state.watched, episodeIds: new Set(state.episodeIds ?? []) };
+}
 // A partir daqui o episódio conta como assistido
 const EPISODE_FINISHED_RATIO = 0.95;
 
@@ -131,7 +148,7 @@ const PARENTAL_BADGES: Record<string, ParentalBadge> = {
 
 @Component({
   selector: 'app-watch',
-  imports: [RouterLink, VideoPlayerModal, FavoriteButton, CreditsList, CompanyLogos, TrailerList, CollectionRail, PosterRail, DragScrollDirective, LoadingSpinner, WatchPartyPanel],
+  imports: [RouterLink, VideoPlayerModal, FavoriteButton, CreditsList, CompanyLogos, TrailerList, CollectionRail, PosterRail, DragScrollDirective, LoadingSpinner, WatchPartyPanel, OptionsMenu],
   templateUrl: './watch.html',
   styleUrls: ['./watch.css', './watch-episodes.css', './watch-motion.css', './watch-skeleton.css'],
   host: { '[style.--watch-tint]': 'tint()' },
@@ -146,6 +163,7 @@ export class Watch implements OnDestroy {
   private readonly router = inject(Router);
   readonly party = inject(WatchPartyService);
   private readonly partyShare = inject(PartyShareService);
+  private readonly watchedApi = inject(WatchedService);
 
   // Assistir Junto: sala do link (?party=) e estado do convite nesta tela
   readonly partyId = signal<string | null>(null);
@@ -166,6 +184,15 @@ export class Watch implements OnDestroy {
   private lastHeartbeatAt = 0;
   readonly isPartyGuest = computed(() => !!this.partyRoom() && !this.party.isHost());
   readonly partySyncTarget = computed(() => (this.isPartyGuest() ? this.party.playbackSync() : null));
+
+  // Marcado como assistido e erro da última atualização
+  readonly watchedState = signal<WatchedView>(EMPTY_WATCHED);
+  readonly watchedError = signal<string | null>(null);
+  private watchedErrorTimer: ReturnType<typeof setTimeout> | null = null;
+  // Episódios e filmes já marcados automaticamente nesta visita
+  private readonly autoMarkedKeys = new Set<string>();
+  protected readonly markWatchedOptions = [MARK_WATCHED_OPTION];
+  protected readonly unmarkWatchedOptions = [UNMARK_WATCHED_OPTION];
 
   private lastPlayback: { currentTime: number; duration: number } | null = null;
   private lastProgressSaveAt = 0;
@@ -309,6 +336,29 @@ export class Watch implements OnDestroy {
 
     return 'Reproduzir';
   });
+
+  // Episódios da temporada na tela que podem ser marcados (precisam de id real do back)
+  private readonly seasonEpisodeIds = computed(() =>
+    this.episodes().filter((ep) => this.hasWatchableId(ep)).map((ep) => ep.id),
+  );
+
+  readonly seasonMenuOptions = computed<OptionsMenuOption[]>(() => {
+    const ids = this.seasonEpisodeIds();
+    if (ids.length === 0) return [];
+    const watchedIds = this.watchedState().episodeIds;
+    const watchedCount = ids.filter((id) => watchedIds.has(id)).length;
+    const season = this.selectedSeason();
+    const options: OptionsMenuOption[] = [];
+    if (watchedCount < ids.length) {
+      options.push({ id: 'mark', label: `Marcar temporada ${season} como assistida`, icon: 'bi-check2-circle' });
+    }
+    if (watchedCount > 0) {
+      options.push({ id: 'unmark', label: `Desmarcar temporada ${season}`, icon: 'bi-eye-slash' });
+    }
+    return options;
+  });
+
+  readonly seasonMenuDisabled = computed(() => this.loadingEpisodes() || this.seasonMenuOptions().length === 0);
 
   readonly hasDubbedVersion = computed(() => {
     const ep = this.activeEpisode();
@@ -625,6 +675,7 @@ export class Watch implements OnDestroy {
     this.flushProgress();
     this.episodesSubscription?.unsubscribe();
     this.seasonDetailsSubscription?.unsubscribe();
+    if (this.watchedErrorTimer) clearTimeout(this.watchedErrorTimer);
   }
 
   onTimeUpdate(evt: { currentTime: number; duration: number }): void {
@@ -694,6 +745,7 @@ export class Watch implements OnDestroy {
         duration,
       }).subscribe();
     } else {
+      if (currentTime / duration >= EPISODE_FINISHED_RATIO) this.autoMarkWatched(null);
       this.watchProgress.save({
         contentId: item.id,
         type: 'movie',
@@ -712,6 +764,8 @@ export class Watch implements OnDestroy {
     const ep = this.activeEpisode();
     if (item?.type !== 'series' || !ep) return;
     this.lastProgressSaveAt = Date.now();
+    // Chega aqui ao passar de 95%, no fim do vídeo e no "próximo episódio": conta como assistido
+    this.autoMarkWatched(ep);
 
     const next = this.findNextEpisode(ep);
     if (!next) {
@@ -861,6 +915,20 @@ export class Watch implements OnDestroy {
       this.activeEpisode.set(null);
     });
 
+    // Carrega o que a conta já marcou como assistido no título aberto
+    effect((onCleanup) => {
+      const contentId = this.itemId();
+      untracked(() => this.watchedState.set(EMPTY_WATCHED));
+      if (!contentId) return;
+      const subscription = this.watchedApi
+        .getState(contentId)
+        .pipe(catchError(() => of(null)))
+        .subscribe((state) => {
+          if (state) this.watchedState.set(toWatchedView(state));
+        });
+      onCleanup(() => subscription.unsubscribe());
+    });
+
     // Sala da página pronta (título e episódios carregados): abre o player uma vez por sala
     effect(() => {
       const room = this.partyRoom();
@@ -993,18 +1061,93 @@ export class Watch implements OnDestroy {
     this.item.update((curr) => (curr ? { ...curr, logoUrl: null } : curr));
   }
 
-  /**
-   * Only the resume point is stored per title, so everything before it counts as watched.
-   */
   isEpisodeWatched(ep: EpisodeItem): boolean {
-    const progress = this.resumeProgress();
-    if (!progress?.episodeNumber) return false;
+    return this.watchedState().episodeIds.has(ep.id);
+  }
 
-    const progressSeason = progress.season ?? 1;
-    const episodeSeason = ep.season ?? this.selectedSeason();
-    if (episodeSeason !== progressSeason) return episodeSeason < progressSeason;
+  // Ids "ep-N" são gerados aqui quando o back não manda id
+  hasWatchableId(ep: EpisodeItem): boolean {
+    return !!ep.id && !/^ep-\d+$/.test(ep.id);
+  }
 
-    return (ep.number ?? 0) < progress.episodeNumber;
+  toggleMovieWatched(): void {
+    const item = this.item();
+    if (item?.type !== 'movie') return;
+    this.applyWatched({ contentId: item.id, type: 'movie' }, !this.watchedState().movie);
+  }
+
+  setEpisodeWatched(ep: EpisodeItem, watched: boolean): void {
+    const item = this.item();
+    if (item?.type !== 'series' || !this.hasWatchableId(ep)) return;
+    this.applyWatched(
+      { contentId: item.id, type: 'series', season: ep.season ?? this.selectedSeason(), episodeIds: [ep.id] },
+      watched,
+    );
+  }
+
+  setSeasonWatched(watched: boolean): void {
+    const item = this.item();
+    const episodeIds = this.seasonEpisodeIds();
+    if (item?.type !== 'series' || episodeIds.length === 0) return;
+    this.applyWatched({ contentId: item.id, type: 'series', season: this.selectedSeason(), episodeIds }, watched);
+  }
+
+  onEpisodeMenuSelected(ep: EpisodeItem, optionId: string): void {
+    this.setEpisodeWatched(ep, optionId === 'mark');
+  }
+
+  onSeasonMenuSelected(optionId: string): void {
+    this.setSeasonWatched(optionId === 'mark');
+  }
+
+  // Marca sozinho ao passar de 95%, uma vez por episódio/filme nesta visita
+  private autoMarkWatched(episode: EpisodeItem | null): void {
+    const item = this.item();
+    if (!item) return;
+    const key = `${item.id}|${episode?.id ?? 'movie'}`;
+    if (this.autoMarkedKeys.has(key)) return;
+    if (episode) {
+      if (!this.hasWatchableId(episode) || this.isEpisodeWatched(episode)) return;
+      this.autoMarkedKeys.add(key);
+      this.setEpisodeWatched(episode, true);
+      return;
+    }
+    if (item.type !== 'movie' || this.watchedState().movie) return;
+    this.autoMarkedKeys.add(key);
+    this.toggleMovieWatched();
+  }
+
+  // Atualiza na hora; no erro desfaz só o que este pedido mudou, no sucesso adota a resposta do back
+  private applyWatched(request: WatchedRequest, watched: boolean): void {
+    const before = this.watchedState();
+    const changedIds = (request.episodeIds ?? []).filter((id) => before.episodeIds.has(id) !== watched);
+    if (request.type === 'movie' ? before.movie === watched : changedIds.length === 0) return;
+
+    this.watchedState.set(this.withWatched(before, request, changedIds, watched));
+    const call = watched ? this.watchedApi.mark(request) : this.watchedApi.unmark(request);
+    call.subscribe({
+      next: (state) => {
+        if (this.item()?.id === request.contentId) this.watchedState.set(toWatchedView(state));
+      },
+      error: () => {
+        if (this.item()?.id !== request.contentId) return;
+        this.watchedState.update((current) => this.withWatched(current, request, changedIds, !watched));
+        this.showWatchedError();
+      },
+    });
+  }
+
+  private withWatched(state: WatchedView, request: WatchedRequest, ids: string[], watched: boolean): WatchedView {
+    if (request.type === 'movie') return { ...state, movie: watched };
+    const episodeIds = new Set(state.episodeIds);
+    ids.forEach((id) => (watched ? episodeIds.add(id) : episodeIds.delete(id)));
+    return { ...state, episodeIds };
+  }
+
+  private showWatchedError(): void {
+    this.watchedError.set(WATCHED_ERROR_MESSAGE);
+    if (this.watchedErrorTimer) clearTimeout(this.watchedErrorTimer);
+    this.watchedErrorTimer = setTimeout(() => this.watchedError.set(null), WATCHED_ERROR_VISIBLE_MS);
   }
 
   episodeTag(ep: EpisodeItem, index: number): string {
