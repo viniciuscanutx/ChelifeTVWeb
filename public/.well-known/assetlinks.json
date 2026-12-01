@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.soamigos.chelifetv",
+      "sha256_cert_fingerprints": [
+        "CC:8E:C6:BB:CF:4A:89:4E:9A:6C:C7:DD:17:92:69:20:24:EE:92:7F:AF:F0:F6:F7:69:0F:9F:A8:72:D6:BA:89"
+      ]
+    }
+  }
+]
