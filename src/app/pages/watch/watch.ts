@@ -322,11 +322,16 @@ export class Watch implements OnDestroy {
     return item ? this.watchProgress.getItemProgress(item.id) : null;
   });
 
-  /** Series show the episode to resume on the play button, movies just play. */
+  /** Series show the episode to resume on the play button, movies resume when there is a saved position. */
   readonly playButtonLabel = computed(() => {
-    if (this.item()?.type !== 'series') return 'Reproduzir';
-
     const progress = this.resumeProgress();
+
+    if (this.item()?.type !== 'series') {
+      // Mesma regra do openPlayer para retomar o filme
+      const canResume = !!progress && progress.currentTime > 0 && progress.progressPercentage < 100;
+      return canResume ? 'Continuar Assistindo' : 'Reproduzir';
+    }
+
     if (progress?.episodeNumber) {
       return `Continuar Assistindo T${progress.season ?? 1} E${progress.episodeNumber}`;
     }
