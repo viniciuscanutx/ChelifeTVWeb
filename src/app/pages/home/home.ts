@@ -78,7 +78,7 @@ export class Home {
       home: this.api.getHome().pipe(catchError(() => of(null))),
       featured: this.api.getFeatured(FEATURED_LIMIT).pipe(catchError(() => of([] as FeaturedResponse[]))),
       movies: this.api.getMovies().pipe(catchError(() => of([]))),
-      series: this.api.getSeries().pipe(catchError(() => of([]))),
+      series: this.api.getSeries(POPULAR_SIZE).pipe(catchError(() => of([]))),
     }).pipe(
       switchMap(({ home, featured, movies, series }) => {
         const mapped: HomeMappedData = mapHomeResponse(
