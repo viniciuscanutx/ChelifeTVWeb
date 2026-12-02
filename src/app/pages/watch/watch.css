@@ -11,7 +11,6 @@
   z-index: 1;
   color: #ffffff;
   min-height: 100vh;
-  padding-bottom: 40px;
 }
 
 /* Imagem fixa à direita, fundida na cor tirada dela; escurece ao rolar */
@@ -146,7 +145,8 @@
 /* Continua a base do hero, para a imagem não voltar clara atrás das seções */
 .content-overlay {
   position: relative;
-  padding: 8px var(--hero-gutter) 0;
+  /* Respiro do fim fica aqui dentro para o fundo de cor cobrir até a borda */
+  padding: 8px var(--hero-gutter) 40px;
   z-index: 2;
   display: flex;
   flex-direction: column;
