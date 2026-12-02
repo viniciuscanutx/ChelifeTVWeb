@@ -23,7 +23,7 @@ interface CategoryRail {
 const RAIL_FETCH_SIZE = 40;
 const RAIL_DISPLAY_SIZE = 15;
 const FEATURED_LIMIT = 8;
-const POPULAR_SIZE = 10;
+const POPULAR_SIZE = 15;
 
 // Destaque da API vira slide do carrossel
 function toHeroSlide({ content, type }: FeaturedResponse): HeroSlide {
